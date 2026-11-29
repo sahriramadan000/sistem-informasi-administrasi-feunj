@@ -227,6 +227,7 @@
                                     <p class="font-bold text-slate-900">Penanggung Jawab / Koordinator</p>
                                     <div style="height: 82px;"></div>
                                     <p class="font-bold text-slate-900">( ................................................ )</p>
+                                </div>
                             </div>
                         @endif
                     </div>
