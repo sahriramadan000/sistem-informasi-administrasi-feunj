@@ -418,10 +418,12 @@
                                                         <i data-lucide="file-check" class="w-3 h-3 text-emerald-600"></i>
                                                         <span>Arsip GDrive</span>
                                                     </button>
-                                                    <a href="{{ $letter->drive_url }}" target="_blank" rel="noopener noreferrer"
-                                                        class="p-1 text-gray-400 hover:text-emerald-600 transition-colors" title="Buka di tab Google Drive baru">
-                                                        <i data-lucide="external-link" class="w-3 h-3"></i>
-                                                    </a>
+                                                    @if(preg_match('/^https?:\/\//i', (string) $letter->drive_url))
+                                                        <a href="{{ $letter->drive_url }}" target="_blank" rel="noopener noreferrer"
+                                                            class="p-1 text-gray-400 hover:text-emerald-600 transition-colors" title="Buka di tab Google Drive baru">
+                                                            <i data-lucide="external-link" class="w-3 h-3"></i>
+                                                        </a>
+                                                    @endif
                                                 @else
                                                     @if ($canManage)
                                                         <button type="button" onclick="openArchiveModal({{ $letter->id }}, '{{ addslashes($letter->letter_number) }}', '')"

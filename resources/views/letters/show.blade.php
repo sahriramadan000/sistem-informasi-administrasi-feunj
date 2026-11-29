@@ -501,11 +501,13 @@
                                     </button>
                                 @endif
 
-                                <a href="{{ $letter->drive_url }}" target="_blank" rel="noopener noreferrer"
-                                    class="w-full inline-flex items-center justify-center gap-2 px-4 py-2 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 font-semibold text-xs rounded-xl shadow-2xs transition-all active:scale-[0.98]">
-                                    <i data-lucide="external-link" class="w-4 h-4 text-emerald-600"></i>
-                                    <span>Buka di Google Drive</span>
-                                </a>
+                                @if(preg_match('/^https?:\/\//i', (string) $letter->drive_url))
+                                    <a href="{{ $letter->drive_url }}" target="_blank" rel="noopener noreferrer"
+                                        class="w-full inline-flex items-center justify-center gap-2 px-4 py-2 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 font-semibold text-xs rounded-xl shadow-2xs transition-all active:scale-[0.98]">
+                                        <i data-lucide="external-link" class="w-4 h-4 text-emerald-600"></i>
+                                        <span>Buka di Google Drive</span>
+                                    </a>
+                                @endif
 
                                 @if ($canManage)
                                     <button type="button" onclick="openArchiveModal({{ $letter->id }}, '{{ addslashes($letter->letter_number) }}', '{{ addslashes($letter->drive_url ?? '') }}')"

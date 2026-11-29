@@ -95,15 +95,15 @@ class ProfileController extends Controller
 
             $validated = $request->validate([
                 'current_password' => 'required|string',
-                'new_password' => 'required|string|min:6|confirmed',
-                'new_password_confirmation' => 'required|string|min:6',
+                'new_password' => 'required|string|min:8|confirmed',
+                'new_password_confirmation' => 'required|string|min:8',
             ], [
                 'current_password.required' => 'Password saat ini wajib diisi.',
                 'new_password.required' => 'Password baru wajib diisi.',
-                'new_password.min' => 'Password baru minimal 6 karakter.',
+                'new_password.min' => 'Password baru minimal 8 karakter.',
                 'new_password.confirmed' => 'Konfirmasi password tidak cocok.',
                 'new_password_confirmation.required' => 'Konfirmasi password wajib diisi.',
-                'new_password_confirmation.min' => 'Konfirmasi password minimal 6 karakter.',
+                'new_password_confirmation.min' => 'Konfirmasi password minimal 8 karakter.',
             ]);
 
             // Verify current password

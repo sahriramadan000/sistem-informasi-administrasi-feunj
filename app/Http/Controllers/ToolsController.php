@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\AuditLogService;
 use Illuminate\Http\Request;
-
 /**
  * Controller untuk Modul Tools Administrasi (Client-Side Utilitas Dokumen, QR/Barcode & Helper Kampus)
  */
@@ -66,5 +66,39 @@ class ToolsController extends Controller
     public function adminHelper()
     {
         return view('tools.admin-helper');
+    }
+
+    /**
+     * Studio Foto & Background (Hapus Background AI, Ganti Background & Pas Foto)
+     */
+    public function photoStudio()
+    {
+        return view('tools.photo-studio');
+    }
+
+    /**
+     * Catat aktivitas penggunaan Tools Administrasi ke Activity Logs terpusat.
+     */
+    public function logActivity(Request $request)
+    {
+        $validated = $request->validate([
+            'tool' => 'required|string|in:photo_studio,qr_barcode,pdf_image,pdf_manager,admin_helper',
+            'event' => 'required|string|max:60|regex:/^[a-z0-9_]+$/',
+            'meta' => 'nullable|array',
+        ]);
+
+        $safeMeta = [];
+        foreach (($validated['meta'] ?? []) as $k => $v) {
+            if (is_string($k) && (is_scalar($v) || is_null($v))) {
+                $safeMeta[substr($k, 0, 40)] = is_string($v) ? mb_substr($v, 0, 160) : $v;
+            }
+        }
+
+        AuditLogService::log('create', 'Tools', null, array_merge([
+            'tool' => $validated['tool'],
+            'event' => $validated['event'],
+        ], $safeMeta));
+
+        return response()->json(['success' => true]);
     }
 }

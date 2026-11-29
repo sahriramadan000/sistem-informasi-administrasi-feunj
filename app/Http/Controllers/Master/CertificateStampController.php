@@ -189,7 +189,8 @@ class CertificateStampController extends Controller
             File::makeDirectory($dir, 0755, true);
         }
 
-        $ext = strtolower($file->getClientOriginalExtension() ?: 'png');
+        $guessedExt = strtolower((string) ($file->guessExtension() ?: 'png'));
+        $ext = in_array($guessedExt, ['png', 'webp', 'jpg', 'jpeg'], true) ? $guessedExt : 'png';
         $slug = Str::slug($name) ?: 'stempel';
         $filename = "stamp_{$slug}_" . time() . '_' . Str::random(6) . ".{$ext}";
         $file->move($dir, $filename);

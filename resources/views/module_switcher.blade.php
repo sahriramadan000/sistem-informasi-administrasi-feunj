@@ -848,6 +848,172 @@
             color: var(--brand-primary);
         }
 
+        /* ── Disabled / No-Access Module Card State ── */
+        .module-card.is-disabled {
+            background: #f1f5f9;
+            border-color: rgba(203, 213, 225, 0.9);
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+            cursor: not-allowed;
+            opacity: 0.8;
+        }
+
+        .module-card.is-disabled:hover {
+            transform: none;
+            box-shadow: 0 4px 14px -4px rgba(15, 23, 42, 0.08);
+            border-color: rgba(148, 163, 184, 0.85);
+        }
+
+        .module-card.is-disabled .card-visual::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.42);
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .module-card.is-disabled .card-visual-img {
+            filter: grayscale(85%) brightness(0.75);
+        }
+
+        .module-card.is-disabled:hover .card-visual-img {
+            transform: none;
+        }
+
+        .module-card.is-disabled .card-badge-icon {
+            background-color: #475569;
+            box-shadow: none;
+        }
+
+        .module-card.is-disabled:hover .card-badge-icon {
+            transform: none;
+            background-color: #475569;
+        }
+
+        .card-lock-badge {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            z-index: 2;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.82);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            color: #f8fafc;
+            font-size: 0.69rem;
+            font-weight: 600;
+            letter-spacing: 0.01em;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+        }
+
+        .card-lock-badge svg {
+            width: 12px;
+            height: 12px;
+            stroke-width: 2.3;
+        }
+
+        .module-card.is-disabled .card-title {
+            color: #475569;
+        }
+
+        .module-card.is-disabled .card-desc {
+            color: #64748b;
+        }
+
+        .card-action-btn.is-locked {
+            background: #e2e8f0;
+            color: #475569;
+            border-color: #cbd5e1;
+            box-shadow: none;
+        }
+
+        .module-card.is-disabled:hover .card-action-btn.is-locked {
+            background: #e2e8f0;
+            color: #475569;
+            border-color: #cbd5e1;
+            box-shadow: none;
+        }
+
+        .module-card.is-disabled .card-status-info {
+            color: #94a3b8;
+            font-size: 0.74rem;
+        }
+
+        .module-card.is-disabled:hover .card-status-info svg {
+            color: var(--text-faint);
+        }
+
+        .modules-grid.is-compact .module-card.is-disabled .card-visual {
+            background: #e2e8f0;
+            border-color: #cbd5e1;
+        }
+
+        .modules-grid.is-compact .module-card.is-disabled .card-visual::after,
+        .modules-grid.is-compact .card-lock-badge {
+            display: none;
+        }
+
+        .compact-locked-pill {
+            display: none;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: #e2e8f0;
+            color: #475569;
+            font-size: 0.72rem;
+            font-weight: 600;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .modules-grid.is-compact .compact-locked-pill {
+            display: inline-flex;
+        }
+
+        /* No-Access Toast */
+        .no-access-toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translate(-50%, 16px);
+            z-index: 90;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 18px;
+            border-radius: 16px;
+            background: rgba(15, 23, 42, 0.94);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            color: #f8fafc;
+            font-size: 0.82rem;
+            font-weight: 500;
+            box-shadow: 0 18px 36px -8px rgba(15, 23, 42, 0.35);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+            max-width: min(92vw, 520px);
+        }
+
+        .no-access-toast.is-visible {
+            opacity: 1;
+            transform: translate(-50%, 0);
+            pointer-events: auto;
+        }
+
+        .no-access-toast svg {
+            width: 17px;
+            height: 17px;
+            color: #fb923c;
+            flex-shrink: 0;
+        }
+
         /* ── Empty State ── */
         .no-modules-box {
             text-align: center;
@@ -1095,9 +1261,11 @@
                         <button type="button" class="category-pill" data-filter="utilitas">
                             Utilitas <span class="category-count" data-count-for="utilitas">0</span>
                         </button>
-                        <button type="button" class="category-pill" data-filter="sistem">
-                            Sistem <span class="category-count" data-count-for="sistem">0</span>
-                        </button>
+                        @if (auth()->user()->isAdmin())
+                            <button type="button" class="category-pill" data-filter="sistem">
+                                Sistem <span class="category-count" data-count-for="sistem">0</span>
+                            </button>
+                        @endif
                     </div>
 
                     <div class="toolbar-right">
@@ -1124,252 +1292,200 @@
                     </div>
                 </div>
 
+                @php
+                    $currentUser = auth()->user();
+                    $modules = [
+                        [
+                            'id' => 'letters',
+                            'category' => 'persuratan',
+                            'keywords' => 'surat penomoran agenda disposisi arsip dinas',
+                            'title' => 'Modul Persuratan & Arsip',
+                            'desc' => 'Penomoran surat otomatis, klasifikasi agenda dinas, disposisi, dan pengelolaan arsip dokumen administrasi fakultas.',
+                            'route' => route('dashboard'),
+                            'has_access' => $currentUser->can_access_letters || $currentUser->isAdmin(),
+                            'image' => asset('images/modules/letters.jpg'),
+                            'image_alt' => 'Ilustrasi Modul Surat & Arsip',
+                            'badge_title' => 'Modul Persuratan',
+                            'badge_svg' => '<path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" />',
+                            'status_label' => 'Penomoran & Arsip',
+                            'status_svg' => '<path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />',
+                        ],
+                        [
+                            'id' => 'archives',
+                            'category' => 'persuratan',
+                            'keywords' => 'arsip digital google drive dokumen pdf pratinjau',
+                            'title' => 'Modul Arsip Digital',
+                            'desc' => 'Pusat penelusuran dokumen surat terarsip di Google Drive, penjelajahan berkas tervalidasi, dan pratinjau surat resmi fakultas.',
+                            'route' => route('archives.index'),
+                            'has_access' => $currentUser->can_access_archives || $currentUser->isAdmin(),
+                            'image' => asset('images/modules/archives.jpg') . '?v=' . (file_exists(public_path('images/modules/archives.jpg')) ? filemtime(public_path('images/modules/archives.jpg')) : time()),
+                            'image_alt' => 'Ilustrasi Modul Arsip Digital',
+                            'badge_title' => 'Modul Arsip Digital',
+                            'badge_svg' => '<path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />',
+                            'status_label' => 'E-Arsip & Pratinjau',
+                            'status_svg' => '<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z" />',
+                        ],
+                        [
+                            'id' => 'legalizations',
+                            'category' => 'layanan',
+                            'keywords' => 'legalisir ijazah transkrip alumni rekon keuangan tanda terima',
+                            'title' => 'Modul Layanan Legalisir',
+                            'desc' => 'Pelayanan legalisir ijazah dan transkrip alumni, pencetakan tanda terima resmi, serta monitoring status berkas legalisir.',
+                            'route' => route('legalizations.dashboard'),
+                            'has_access' => $currentUser->can_access_legalizations || $currentUser->isAdmin(),
+                            'image' => asset('images/modules/legalization.jpg'),
+                            'image_alt' => 'Ilustrasi Modul Layanan Legalisir',
+                            'badge_title' => 'Modul Legalisir',
+                            'badge_svg' => '<path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 01-1.043 3.296 3.745 3.745 0 01-3.296 1.043A3.745 3.745 0 0112 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 01-3.296-1.043 3.745 3.745 0 01-1.043-3.296A3.745 3.745 0 013 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 011.043-3.296 3.746 3.746 0 013.296-1.043A3.746 3.746 0 0112 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 013.296 1.043 3.746 3.746 0 011.043 3.296A3.745 3.745 0 0121 12z" />',
+                            'status_label' => 'Berkas & Tanda Terima',
+                            'status_svg' => '<path stroke-linecap="round" stroke-linejoin="round" d="M4.26 10.147a60.436 60.436 0 00-.491 6.347A48.627 48.627 0 0112 20.904a48.627 48.627 0 018.232-4.41 60.46 60.46 0 00-.491-6.347m-15.482 0a50.57 50.57 0 00-2.658-.813A59.905 59.905 0 0112 3.493a59.902 59.902 0 0110.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.697 50.697 0 0112 13.489a50.702 50.702 0 017.74-3.342M6.75 15a.75.75 0 100-1.5.75.75 0 000 1.5zm0 0v-3.675A55.378 55.378 0 0112 8.443m-7.007 11.55A5.981 5.981 0 006.75 15.75v-1.5" />',
+                        ],
+                        [
+                            'id' => 'room-reservations',
+                            'category' => 'fasilitas',
+                            'keywords' => 'ruang sidang aula seminar peminjaman reservasi jadwal fasilitas',
+                            'title' => 'Modul Peminjaman Ruang',
+                            'desc' => 'Reservasi ruang sidang, aula seminar, cek kalender ketersediaan jadwal waktu nyata, dan riwayat peminjaman.',
+                            'route' => route('room-reservations.dashboard'),
+                            'has_access' => $currentUser->can_access_room_reservations || $currentUser->isAdmin(),
+                            'image' => asset('images/modules/rooms.jpg'),
+                            'image_alt' => 'Ilustrasi Modul Peminjaman Ruang',
+                            'badge_title' => 'Peminjaman Fasilitas Ruang',
+                            'badge_svg' => '<path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.253M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />',
+                            'status_label' => 'Jadwal & Reservasi',
+                            'status_svg' => '<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h12m-.75 4.5H21m-3.75 3.75h.008v.008h-.008v-.008zm0 3h.008v.008h-.008v-.008zm0 3h.008v.008h-.008v-.008z" />',
+                        ],
+                        [
+                            'id' => 'tools',
+                            'category' => 'utilitas',
+                            'keywords' => 'tools pdf jpg png merge split compress watermark qr code barcode custom logo template terbilang helper utilitas studio foto',
+                            'title' => 'Tools Administrasi',
+                            'desc' => 'QR Code & Barcode custom logo beserta template desain, konverter PDF ke JPG/PNG, penggabung/pemisah/kompres PDF, watermark, & helper admin.',
+                            'route' => route('tools.index'),
+                            'has_access' => true,
+                            'image' => asset('images/modules/tools.jpg') . '?v=' . (file_exists(public_path('images/modules/tools.jpg')) ? filemtime(public_path('images/modules/tools.jpg')) : time()),
+                            'image_alt' => 'Ilustrasi Modul Tools Administrasi',
+                            'badge_title' => 'Tools Administrasi',
+                            'badge_svg' => '<path stroke-linecap="round" stroke-linejoin="round" d="M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 11-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 004.486-6.336l-3.276 3.277a3.004 3.004 0 01-2.25-2.25l3.276-3.276a4.5 4.5 0 00-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437l1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008z" />',
+                            'status_label' => 'PDF, QR & Helper',
+                            'status_svg' => '<path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />',
+                        ],
+                        [
+                            'id' => 'interns',
+                            'category' => 'layanan',
+                            'keywords' => 'magang pkl absensi daftar hadir anak magang sekolah kampus penempatan cetak pdf',
+                            'title' => 'Absensi Anak Magang',
+                            'desc' => 'Pendataan peserta magang/PKL, asal sekolah/kampus, unit penempatan, durasi aktif & export lembar absensi bulanan PDF siap cetak.',
+                            'route' => route('interns.dashboard'),
+                            'has_access' => $currentUser->canAccessInterns(),
+                            'image' => asset('images/modules/interns.jpg') . '?v=' . (file_exists(public_path('images/modules/interns.jpg')) ? filemtime(public_path('images/modules/interns.jpg')) : time()),
+                            'image_alt' => 'Ilustrasi Modul Absensi Anak Magang',
+                            'badge_title' => 'Absensi Anak Magang',
+                            'badge_svg' => '<path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25z" />',
+                            'status_label' => 'Data & Cetak PDF',
+                            'status_svg' => '<path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z" />',
+                        ],
+                    ];
+
+                    if ($currentUser->isAdmin()) {
+                        $modules[] = [
+                            'id' => 'admin',
+                            'category' => 'sistem',
+                            'keywords' => 'pengaturan sistem admin user pengguna hak akses audit log',
+                            'title' => 'Pengaturan Sistem',
+                            'desc' => 'Manajemen pengguna, konfigurasi hak akses modul, log aktivitas audit, serta pemeliharaan parameter sistem fakultas.',
+                            'route' => route('admin.dashboard'),
+                            'has_access' => true,
+                            'image' => asset('images/modules/admin.jpg'),
+                            'image_alt' => 'Ilustrasi Pengaturan Sistem',
+                            'badge_title' => 'Pengaturan Administrator',
+                            'badge_svg' => '<path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" />',
+                            'status_label' => 'Kontrol Administrator',
+                            'status_svg' => '<path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />',
+                        ];
+                    }
+                @endphp
+
                 <main id="modulesGrid" class="modules-grid">
+                    @foreach ($modules as $mod)
+                        @if ($mod['has_access'])
+                            <a href="{{ $mod['route'] }}" class="module-card" data-module-id="{{ $mod['id'] }}" data-category="{{ $mod['category'] }}" data-keywords="{{ $mod['keywords'] }}" aria-label="Buka {{ $mod['title'] }}">
+                        @else
+                            <div class="module-card is-disabled" role="button" tabindex="0" aria-disabled="true" data-disabled="true" data-module-id="{{ $mod['id'] }}" data-category="{{ $mod['category'] }}" data-keywords="{{ $mod['keywords'] }}" aria-label="{{ $mod['title'] }} - Tidak dapat akses modul ini" onclick="showNoAccessNotice('{{ addslashes($mod['title']) }}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showNoAccessNotice('{{ addslashes($mod['title']) }}');}">
+                        @endif
 
-                    {{-- ── Card 1: Modul Persuratan & Arsip ── --}}
-                    @if (auth()->user()->can_access_letters || auth()->user()->isAdmin())
-                        <a href="{{ route('dashboard') }}" class="module-card" data-module-id="letters" data-category="persuratan" data-keywords="surat penomoran agenda disposisi arsip dinas" aria-label="Buka Modul Persuratan & Arsip">
                             <div class="card-visual">
-                                <img src="{{ asset('images/modules/letters.jpg') }}" alt="Ilustrasi Modul Surat & Arsip" class="card-visual-img" loading="lazy">
-                                <div class="card-badge-icon" title="Modul Persuratan">
+                                <img src="{{ $mod['image'] }}" alt="{{ $mod['image_alt'] }}" class="card-visual-img" loading="lazy">
+                                @if (!$mod['has_access'])
+                                    <span class="card-lock-badge" title="Anda tidak memiliki akses ke modul ini">
+                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+                                        </svg>
+                                        Akses Terbatas
+                                    </span>
+                                @endif
+                                <div class="card-badge-icon" title="{{ $mod['badge_title'] }}">
                                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" />
+                                        {!! $mod['badge_svg'] !!}
                                     </svg>
                                 </div>
                             </div>
 
                             <div class="card-content">
-                                <h2 class="card-title">Modul Persuratan &amp; Arsip</h2>
+                                <h2 class="card-title">{{ $mod['title'] }}</h2>
                                 <p class="card-desc">
-                                    Penomoran surat otomatis, klasifikasi agenda dinas, disposisi, dan pengelolaan arsip dokumen administrasi fakultas.
+                                    {{ $mod['desc'] }}
                                 </p>
 
                                 <div class="card-footer">
-                                    <span class="card-action-btn">
-                                        Buka Modul
-                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-                                        </svg>
-                                    </span>
-                                    <span class="card-status-info">
-                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
-                                        </svg>
-                                        Penomoran &amp; Arsip
-                                    </span>
-                                </div>
-                            </div>
-                            <span class="compact-arrow" aria-hidden="true">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-                                </svg>
-                            </span>
-                        </a>
-                    @endif
-
-                    {{-- ── Card 2: Modul Arsip Digital (Read-Only Portal) ── --}}
-                    @if (auth()->user()->can_access_archives || auth()->user()->isAdmin())
-                        <a href="{{ route('archives.index') }}" class="module-card" data-module-id="archives" data-category="persuratan" data-keywords="arsip digital google drive dokumen pdf pratinjau" aria-label="Buka Modul Arsip Digital">
-                            <div class="card-visual">
-                                <img src="{{ asset('images/modules/archives.jpg') . '?v=' . (file_exists(public_path('images/modules/archives.jpg')) ? filemtime(public_path('images/modules/archives.jpg')) : time()) }}" alt="Ilustrasi Modul Arsip Digital" class="card-visual-img" loading="lazy">
-                                <div class="card-badge-icon" title="Modul Arsip Digital">
-                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
-                                    </svg>
+                                    @if ($mod['has_access'])
+                                        <span class="card-action-btn">
+                                            Buka Modul
+                                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+                                            </svg>
+                                        </span>
+                                        <span class="card-status-info">
+                                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                {!! $mod['status_svg'] !!}
+                                            </svg>
+                                            {{ $mod['status_label'] }}
+                                        </span>
+                                    @else
+                                        <span class="card-action-btn is-locked">
+                                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+                                            </svg>
+                                            Tidak Dapat Akses
+                                        </span>
+                                        <span class="card-status-info">
+                                            Tidak dapat akses modul ini
+                                        </span>
+                                    @endif
                                 </div>
                             </div>
 
-                            <div class="card-content">
-                                <h2 class="card-title">Modul Arsip Digital</h2>
-                                <p class="card-desc">
-                                    Pusat penelusuran dokumen surat terarsip di Google Drive, penjelajahan berkas tervalidasi, dan pratinjau surat resmi fakultas.
-                                </p>
-
-                                <div class="card-footer">
-                                    <span class="card-action-btn">
-                                        Buka Modul
-                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-                                        </svg>
-                                    </span>
-                                    <span class="card-status-info">
-                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z" />
-                                        </svg>
-                                        E-Arsip &amp; Pratinjau
-                                    </span>
-                                </div>
-                            </div>
-                            <span class="compact-arrow" aria-hidden="true">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-                                </svg>
-                            </span>
-                        </a>
-                    @endif
-
-                    {{-- ── Card 2: Modul Layanan Legalisir ── --}}
-                    @if (auth()->user()->can_access_legalizations || auth()->user()->isAdmin())
-                        <a href="{{ route('legalizations.dashboard') }}" class="module-card" data-module-id="legalizations" data-category="layanan" data-keywords="legalisir ijazah transkrip alumni rekon keuangan tanda terima" aria-label="Buka Modul Layanan Legalisir">
-                            <div class="card-visual">
-                                <img src="{{ asset('images/modules/legalization.jpg') }}" alt="Ilustrasi Modul Layanan Legalisir" class="card-visual-img" loading="lazy">
-                                <div class="card-badge-icon" title="Modul Legalisir">
-                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 01-1.043 3.296 3.745 3.745 0 01-3.296 1.043A3.745 3.745 0 0112 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 01-3.296-1.043 3.745 3.745 0 01-1.043-3.296A3.745 3.745 0 013 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 011.043-3.296 3.746 3.746 0 013.296-1.043A3.746 3.746 0 0112 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 013.296 1.043 3.746 3.746 0 011.043 3.296A3.745 3.745 0 0121 12z" />
-                                    </svg>
-                                </div>
-                            </div>
-
-                            <div class="card-content">
-                                <h2 class="card-title">Modul Layanan Legalisir</h2>
-                                <p class="card-desc">
-                                    Pelayanan legalisir ijazah dan transkrip alumni, pencetakan tanda terima resmi, serta monitoring status berkas legalisir.
-                                </p>
-
-                                <div class="card-footer">
-                                    <span class="card-action-btn">
-                                        Buka Modul
-                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-                                        </svg>
-                                    </span>
-                                    <span class="card-status-info">
-                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M4.26 10.147a60.436 60.436 0 00-.491 6.347A48.627 48.627 0 0112 20.904a48.627 48.627 0 018.232-4.41 60.46 60.46 0 00-.491-6.347m-15.482 0a50.57 50.57 0 00-2.658-.813A59.905 59.905 0 0112 3.493a59.902 59.902 0 0110.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.697 50.697 0 0112 13.489a50.702 50.702 0 017.74-3.342M6.75 15a.75.75 0 100-1.5.75.75 0 000 1.5zm0 0v-3.675A55.378 55.378 0 0112 8.443m-7.007 11.55A5.981 5.981 0 006.75 15.75v-1.5" />
-                                        </svg>
-                                        Berkas &amp; Tanda Terima
-                                    </span>
-                                </div>
-                            </div>
-                            <span class="compact-arrow" aria-hidden="true">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-                                </svg>
-                            </span>
-                        </a>
-                    @endif
-
-                    {{-- ── Card 3: Modul Peminjaman Ruang ── --}}
-                    @if (auth()->user()->can_access_room_reservations || auth()->user()->isAdmin())
-                        <a href="{{ route('room-reservations.dashboard') }}" class="module-card" data-module-id="room-reservations" data-category="fasilitas" data-keywords="ruang sidang aula seminar peminjaman reservasi jadwal fasilitas" aria-label="Buka Modul Peminjaman Ruang">
-                            <div class="card-visual">
-                                <img src="{{ asset('images/modules/rooms.jpg') }}" alt="Ilustrasi Modul Peminjaman Ruang" class="card-visual-img" loading="lazy">
-                                <div class="card-badge-icon" title="Peminjaman Fasilitas Ruang">
-                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.253M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
-                                    </svg>
-                                </div>
-                            </div>
-
-                            <div class="card-content">
-                                <h2 class="card-title">Modul Peminjaman Ruang</h2>
-                                <p class="card-desc">
-                                    Reservasi ruang sidang, aula seminar, cek kalender ketersediaan jadwal waktu nyata, dan riwayat peminjaman.
-                                </p>
-
-                                <div class="card-footer">
-                                    <span class="card-action-btn">
-                                        Buka Modul
-                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-                                        </svg>
-                                    </span>
-                                    <span class="card-status-info">
-                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h12m-.75 4.5H21m-3.75 3.75h.008v.008h-.008v-.008zm0 3h.008v.008h-.008v-.008zm0 3h.008v.008h-.008v-.008z" />
-                                        </svg>
-                                        Jadwal &amp; Reservasi
-                                    </span>
-                                </div>
-                            </div>
-                            <span class="compact-arrow" aria-hidden="true">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-                                </svg>
-                            </span>
-                        </a>
-                    @endif
-
-                    {{-- ── Card: Modul Tools Administrasi ── --}}
-                    <a href="{{ route('tools.index') }}" class="module-card" data-module-id="tools" data-category="utilitas" data-keywords="tools pdf jpg png merge split compress watermark qr code barcode custom logo template terbilang helper utilitas" aria-label="Buka Modul Tools Administrasi">
-                        <div class="card-visual">
-                            <img src="{{ asset('images/modules/tools.jpg') . '?v=' . (file_exists(public_path('images/modules/tools.jpg')) ? filemtime(public_path('images/modules/tools.jpg')) : time()) }}" alt="Ilustrasi Modul Tools Administrasi" class="card-visual-img" loading="lazy">
-                            <div class="card-badge-icon" title="Tools Administrasi">
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 11-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 004.486-6.336l-3.276 3.277a3.004 3.004 0 01-2.25-2.25l3.276-3.276a4.5 4.5 0 00-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437l1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008z" />
-                                </svg>
-                            </div>
-                        </div>
-
-                        <div class="card-content">
-                            <h2 class="card-title">Tools Administrasi</h2>
-                            <p class="card-desc">
-                                QR Code &amp; Barcode custom logo beserta template desain, konverter PDF ke JPG/PNG, penggabung/pemisah/kompres PDF, watermark, &amp; helper admin.
-                            </p>
-
-                            <div class="card-footer">
-                                <span class="card-action-btn">
-                                    Buka Modul
-                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+                            @if ($mod['has_access'])
+                                <span class="compact-arrow" aria-hidden="true">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
                                     </svg>
                                 </span>
-                                <span class="card-status-info">
-                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />
+                            @else
+                                <span class="compact-locked-pill" aria-hidden="true">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
                                     </svg>
-                                    PDF, QR &amp; Helper
+                                    Tidak Dapat Akses
                                 </span>
+                            @endif
+
+                        @if ($mod['has_access'])
+                            </a>
+                        @else
                             </div>
-                        </div>
-                        <span class="compact-arrow" aria-hidden="true">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-                            </svg>
-                        </span>
-                    </a>
-
-                    {{-- ── Card 4: Modul Pengaturan Sistem ── --}}
-                    @if (auth()->user()->isAdmin())
-                        <a href="{{ route('admin.dashboard') }}" class="module-card" data-module-id="admin" data-category="sistem" data-keywords="pengaturan sistem admin user pengguna hak akses audit log" aria-label="Buka Pengaturan Sistem">
-                            <div class="card-visual">
-                                <img src="{{ asset('images/modules/admin.jpg') }}" alt="Ilustrasi Pengaturan Sistem" class="card-visual-img" loading="lazy">
-                                <div class="card-badge-icon" title="Pengaturan Administrator">
-                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" />
-                                    </svg>
-                                </div>
-                            </div>
-
-                            <div class="card-content">
-                                <h2 class="card-title">Pengaturan Sistem</h2>
-                                <p class="card-desc">
-                                    Manajemen pengguna, konfigurasi hak akses modul, log aktivitas audit, serta pemeliharaan parameter sistem fakultas.
-                                </p>
-
-                                <div class="card-footer">
-                                    <span class="card-action-btn">
-                                        Buka Modul
-                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-                                        </svg>
-                                    </span>
-                                    <span class="card-status-info">
-                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
-                                        </svg>
-                                        Kontrol Administrator
-                                    </span>
-                                </div>
-                            </div>
-                            <span class="compact-arrow" aria-hidden="true">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-                                </svg>
-                            </span>
-                        </a>
-                    @endif
-
+                        @endif
+                    @endforeach
                 </main>
 
                 <div id="emptySearchBox" class="empty-search-box">
@@ -1391,7 +1507,26 @@
         </div>
     </div>
 
+    <div id="noAccessToast" class="no-access-toast" role="status" aria-live="polite">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+        </svg>
+        <span id="noAccessToastText">Anda tidak dapat mengakses modul ini.</span>
+    </div>
+
     <script>
+        let noAccessToastTimer = null;
+        function showNoAccessNotice(moduleTitle) {
+            const toast = document.getElementById('noAccessToast');
+            const text = document.getElementById('noAccessToastText');
+            if (!toast || !text) return;
+            text.textContent = `Anda tidak dapat mengakses ${moduleTitle}. Hubungi Administrator untuk mendapatkan akses.`;
+            toast.classList.add('is-visible');
+            clearTimeout(noAccessToastTimer);
+            noAccessToastTimer = setTimeout(() => {
+                toast.classList.remove('is-visible');
+            }, 3400);
+        }
         document.addEventListener('DOMContentLoaded', function () {
             const grid = document.getElementById('modulesGrid');
             if (!grid) return;
@@ -1511,7 +1646,8 @@
             const cardMap = new Map();
             cards.forEach((card) => {
                 const id = card.dataset.moduleId;
-                if (id) {
+                const isDisabled = card.dataset.disabled === 'true' || card.tagName !== 'A';
+                if (id && !isDisabled) {
                     cardMap.set(id, {
                         id,
                         href: card.getAttribute('href'),

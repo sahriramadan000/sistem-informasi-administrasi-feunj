@@ -1,25 +1,34 @@
 @extends('layouts.app')
 
 @section('title', 'Helper Administrasi Kampus')
+@push('styles')
+<style>
+    .mac-card {
+        background: #ffffff;
+        border-radius: 1.25rem;
+        border: 1px solid rgba(226, 232, 240, 0.85);
+        box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.03), 0 2px 6px -1px rgba(0, 0, 0, 0.02);
+    }
+</style>
+@endpush
 
 @section('content')
-<div class="space-y-5">
-    {{-- Header --}}
-    <div class="flex items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-gray-200/80 shadow-2xs">
-        <div class="flex items-center gap-3">
-            <a href="{{ route('tools.index') }}" class="w-9 h-9 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center transition-colors" title="Kembali ke Semua Tools">
+<div class="w-full space-y-6 pb-12">
+    {{-- Header (Apple macOS Toolbar Style) --}}
+    <div class="flex items-center justify-between gap-4 pb-4 border-b border-gray-200/80">
+        <div class="flex items-center gap-3.5">
+            <a href="{{ route('tools.index') }}" class="w-10 h-10 rounded-xl bg-white hover:bg-gray-50 border border-gray-200/90 text-gray-700 flex items-center justify-center shadow-2xs transition-colors flex-shrink-0" title="Kembali ke Semua Tools">
                 <i data-lucide="arrow-left" class="w-4 h-4"></i>
             </a>
             <div>
-                <h2 class="text-base font-extrabold text-gray-900">Helper Administrasi Kampus</h2>
-                <p class="text-xs text-gray-500">Utilitas cepat untuk penulisan surat, RAB/kuitansi, perapihan data SIAKAD, dan pembuatan tautan siap QR.</p>
+                <h1 class="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">Helper Administrasi</h1>
+                <p class="text-xs sm:text-sm text-gray-500">Terbilang Rupiah, perapih nama &amp; gelar, durasi PKL, Romawi, dan generator tautan.</p>
             </div>
         </div>
     </div>
-
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
         {{-- 1. Terbilang Rupiah --}}
-        <div class="bg-white rounded-2xl border border-gray-200/80 p-5 space-y-3.5 shadow-2xs">
+        <div class="mac-card p-5 space-y-3.5">
             <div class="flex items-center gap-2.5">
                 <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
                     <i data-lucide="banknote" class="w-4 h-4"></i>
@@ -49,7 +58,7 @@
         </div>
 
         {{-- 2. Pembersih Kapitalisasi Nama & Gelar --}}
-        <div class="bg-white rounded-2xl border border-gray-200/80 p-5 space-y-3.5 shadow-2xs">
+        <div class="mac-card p-5 space-y-3.5">
             <div class="flex items-center gap-2.5">
                 <div class="w-9 h-9 rounded-xl bg-orange-50 text-[#FF4D00] flex items-center justify-center">
                     <i data-lucide="type" class="w-4 h-4"></i>
@@ -82,7 +91,7 @@ DARMA RIKA SWARAMARINDA, S.PD., M.SE., PH.D.</textarea>
         </div>
 
         {{-- 3. Romawi & Kalkulator Durasi Tanggal (PKL/SK) --}}
-        <div class="bg-white rounded-2xl border border-gray-200/80 p-5 space-y-3.5 shadow-2xs">
+        <div class="mac-card p-5 space-y-3.5">
             <div class="flex items-center gap-2.5">
                 <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center">
                     <i data-lucide="calendar-range" class="w-4 h-4"></i>
@@ -123,7 +132,7 @@ DARMA RIKA SWARAMARINDA, S.PD., M.SE., PH.D.</textarea>
         </div>
 
         {{-- 4. Generator Link WA & Google Drive Direct -> 1 Klik QR --}}
-        <div class="bg-white rounded-2xl border border-gray-200/80 p-5 space-y-4 shadow-2xs">
+        <div class="mac-card p-5 space-y-4">
             <div class="flex items-center gap-2.5">
                 <div class="w-9 h-9 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center">
                     <i data-lucide="link" class="w-4 h-4"></i>
@@ -173,6 +182,7 @@ DARMA RIKA SWARAMARINDA, S.PD., M.SE., PH.D.</textarea>
         const val = isInput ? el.value : el.textContent;
         if (!val) return;
         navigator.clipboard?.writeText(val);
+        window.logToolActivity?.('admin_helper', 'copy_helper_result', { target: id });
         const orig = btn.textContent;
         btn.textContent = 'Tersalin!';
         setTimeout(() => { btn.textContent = orig; }, 1400);

@@ -10,6 +10,7 @@ use App\Models\LetterType;
 use App\Models\SystemSetting;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Throwable;
@@ -110,7 +111,7 @@ class GoogleDriveService
             }
 
             SystemSetting::setValue('gdrive_refresh_token', $refreshToken, true);
-            Cache::put(self::TOKEN_CACHE_KEY, $accessToken, now()->addMinutes(50));
+            Cache::put(self::TOKEN_CACHE_KEY, Crypt::encryptString($accessToken), now()->addMinutes(50));
 
             $about = $this->fetchAboutWithToken($accessToken);
             $email = $about['user']['emailAddress'] ?? null;
@@ -153,7 +154,11 @@ class GoogleDriveService
 
         $cached = Cache::get(self::TOKEN_CACHE_KEY);
         if (!empty($cached)) {
-            return $cached;
+            try {
+                return Crypt::decryptString($cached);
+            } catch (Throwable $e) {
+                Cache::forget(self::TOKEN_CACHE_KEY);
+            }
         }
 
         $refreshToken = SystemSetting::getValue('gdrive_refresh_token');
@@ -182,7 +187,7 @@ class GoogleDriveService
 
             $accessToken = $payload['access_token'];
             $ttl = max(60, ((int) ($payload['expires_in'] ?? 3600)) - 300);
-            Cache::put(self::TOKEN_CACHE_KEY, $accessToken, now()->addSeconds($ttl));
+            Cache::put(self::TOKEN_CACHE_KEY, Crypt::encryptString($accessToken), now()->addSeconds($ttl));
             SystemSetting::removeKey('gdrive_last_error');
 
             return $accessToken;
@@ -764,6 +769,17 @@ class GoogleDriveService
      */
     public function disconnect(): void
     {
+        $refreshToken = SystemSetting::getValue('gdrive_refresh_token');
+        if (!empty($refreshToken)) {
+            try {
+                Http::asForm()->timeout(10)->post('https://oauth2.googleapis.com/revoke', [
+                    'token' => $refreshToken,
+                ]);
+            } catch (Throwable $e) {
+                // Tetap lanjutkan pembersihan token lokal jika revoke ke Google gagal
+            }
+        }
+
         Cache::forget(self::TOKEN_CACHE_KEY);
         SystemSetting::removeKey('gdrive_refresh_token');
         SystemSetting::removeKey('gdrive_connected_email');

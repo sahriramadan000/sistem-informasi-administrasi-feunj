@@ -19,6 +19,8 @@ class Handler extends ExceptionHandler
         'current_password',
         'password',
         'password_confirmation',
+        'new_password',
+        'new_password_confirmation',
     ];
 
     /**
@@ -69,7 +71,7 @@ class Handler extends ExceptionHandler
                 ], 422);
             }
 
-            return redirect()->back()->withErrors($e->errors())->withInput();
+            return redirect()->back()->withErrors($e->errors())->withInput($request->except($this->dontFlash));
         });
 
         // Handle generic exceptions

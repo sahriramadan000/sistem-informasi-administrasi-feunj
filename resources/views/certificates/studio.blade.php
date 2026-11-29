@@ -2084,6 +2084,16 @@
         if (baseImage) requestAnimationFrame(fitCanvasToWrapper);
     }
 
+    function escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
     function renderFilmstrip() {
         const container = document.getElementById('filmstripContainer');
         if (!container) return;
@@ -2101,7 +2111,7 @@
                 <div onclick="switchSlide(${idx})"
                     class="group relative w-28 flex-shrink-0 rounded-xl border p-1 transition-all cursor-pointer ${isActive ? 'border-[#FF4D00] ring-2 ring-orange-500/20 bg-orange-50/40 shadow-2xs' : 'border-gray-200 bg-gray-50/70 hover:bg-white hover:border-gray-300'}">
                     <div class="relative h-14 rounded-lg overflow-hidden bg-white border border-gray-100 flex items-center justify-center">
-                        <img src="${s.thumbUrl}" alt="${s.label}" class="max-h-full max-w-full object-contain">
+                        <img src="${escapeHtml(s.thumbUrl)}" alt="${escapeHtml(s.label)}" class="max-h-full max-w-full object-contain">
                         <span class="absolute top-1 left-1 px-1.5 py-0.5 rounded text-[9px] font-mono font-bold ${isActive ? 'bg-[#FF4D00] text-white' : 'bg-gray-900/75 text-white'}">${idx + 1}</span>
                         <div class="opacity-0 group-hover:opacity-100 absolute top-1 right-1 flex items-center gap-0.5 transition-opacity">
                             ${idx > 0 ? `<button type="button" onclick="moveSlideOrder(${idx}, -1, event)" class="w-4 h-4 rounded-full bg-gray-900/80 text-white flex items-center justify-center text-[10px] font-bold cursor-pointer" title="Geser ke kiri">&lsaquo;</button>` : ''}
@@ -2111,7 +2121,7 @@
                     </div>
                     <div class="mt-1 px-0.5 flex items-center justify-between gap-1">
                         <span class="w-1.5 h-1.5 rounded-full ${dotClass} flex-shrink-0" title="${statusText}"></span>
-                        <p class="text-[10px] font-bold text-gray-800 truncate flex-1" title="${s.label}">${s.label}</p>
+                        <p class="text-[10px] font-bold text-gray-800 truncate flex-1" title="${escapeHtml(s.label)}">${escapeHtml(s.label)}</p>
                         <button type="button" onclick="openRenameSlideModal(${idx}, event)" class="text-gray-400 hover:text-[#FF4D00] cursor-pointer" title="Ubah nama file">
                             <i data-lucide="pencil" class="w-2.5 h-2.5"></i>
                         </button>
@@ -3992,7 +4002,7 @@
             return `
                 <div onclick="selectLayerById('${l.id}')"
                     class="w-full flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-xl border text-left transition-all cursor-pointer ${active ? 'bg-blue-50 border-blue-300 text-blue-900 font-bold' : 'bg-gray-50 border-gray-200/70 text-gray-700 hover:bg-gray-100'}">
-                    <span class="truncate text-[11px] flex-1">${title}</span>
+                    <span class="truncate text-[11px] flex-1">${escapeHtml(title)}</span>
                     <button type="button" onclick="event.stopPropagation(); toggleSelectedLock('${l.id}')"
                         class="p-1 rounded-md ${l.locked ? 'text-amber-600 bg-amber-100/80' : 'text-gray-400 hover:text-gray-700'} cursor-pointer"
                         title="${l.locked ? 'Buka kunci' : 'Kunci posisi'}">
@@ -4479,10 +4489,10 @@
                         card.onclick = () => selectLetterheadAsBase(data.asset.url, data.asset.name);
                         card.innerHTML = `
                             <div class="w-full h-16 bg-white rounded-lg border border-gray-100 flex items-center justify-center overflow-hidden p-1">
-                                <img src="${data.asset.url}" alt="${data.asset.name}" class="max-h-full max-w-full object-contain">
+                                <img src="${escapeHtml(data.asset.url)}" alt="${escapeHtml(data.asset.name)}" class="max-h-full max-w-full object-contain">
                             </div>
                             <div class="flex items-center justify-between gap-1 px-0.5">
-                                <span class="text-[11px] font-bold text-gray-800 truncate">${data.asset.name}</span>
+                                <span class="text-[11px] font-bold text-gray-800 truncate">${escapeHtml(data.asset.name)}</span>
                                 <span class="text-[9.5px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded flex-shrink-0">Pakai</span>
                             </div>`;
                         gallery.prepend(card);

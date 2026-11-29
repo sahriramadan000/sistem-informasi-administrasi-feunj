@@ -13,8 +13,15 @@ class TrustHosts extends Middleware
      */
     public function hosts(): array
     {
-        return [
+        $hosts = [
             $this->allSubdomainsOfApplicationUrl(),
         ];
+
+        if (app()->environment('local', 'testing')) {
+            $hosts[] = '^127\.0\.0\.1$';
+            $hosts[] = '^localhost$';
+        }
+
+        return array_values(array_filter($hosts));
     }
 }

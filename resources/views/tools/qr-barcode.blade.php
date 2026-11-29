@@ -14,32 +14,38 @@
         background-size: 14px 14px;
         background-position: 0 0, 0 7px, 7px -7px, -7px 0;
     }
+    .mac-card {
+        background: #ffffff;
+        border-radius: 1.25rem;
+        border: 1px solid rgba(226, 232, 240, 0.85);
+        box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.03), 0 2px 6px -1px rgba(0, 0, 0, 0.02);
+    }
     .tpl-chip.active {
         border-color: #FF4D00;
         background-color: #FFF7ED;
-        box-shadow: 0 0 0 2px rgba(255, 77, 0, 0.16);
+        box-shadow: 0 0 0 2px rgba(255, 77, 0, 0.14);
     }
 </style>
 @endpush
 
 @section('content')
-<div class="space-y-5">
-    {{-- Header & Tab Switcher --}}
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-gray-200/80 shadow-2xs">
-        <div class="flex items-center gap-3">
-            <a href="{{ route('tools.index') }}" class="w-9 h-9 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center transition-colors" title="Kembali ke Semua Tools">
+<div class="w-full space-y-6 pb-12">
+    {{-- Header & Tab Switcher (Apple macOS Toolbar Style) --}}
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-200/80">
+        <div class="flex items-center gap-3.5">
+            <a href="{{ route('tools.index') }}" class="w-10 h-10 rounded-xl bg-white hover:bg-gray-50 border border-gray-200/90 text-gray-700 flex items-center justify-center shadow-2xs transition-colors flex-shrink-0" title="Kembali ke Semua Tools">
                 <i data-lucide="arrow-left" class="w-4 h-4"></i>
             </a>
             <div>
-                <h2 class="text-base font-extrabold text-gray-900">QR Code &amp; Barcode Studio</h2>
-                <p class="text-xs text-gray-500">Buat QR custom gambar/logo tengah dengan template desain siap cetak atau Barcode 1D inventaris.</p>
+                <h1 class="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">QR Code &amp; Barcode Studio</h1>
+                <p class="text-xs sm:text-sm text-gray-500">Buat QR Code berlogo siap cetak atau Barcode 1D inventaris.</p>
             </div>
         </div>
 
-        <div class="inline-flex p-1 rounded-xl bg-gray-100 border border-gray-200/80 self-start sm:self-auto">
+        <div class="inline-flex p-1 rounded-xl bg-gray-100/90 border border-gray-200/80 self-start sm:self-auto gap-1">
             <button type="button" id="mainTabBtn-qr" onclick="switchMainStudioTab('qr')"
                 class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer">
-                <span class="inline-flex items-center gap-1.5"><i data-lucide="qr-code" class="w-3.5 h-3.5"></i><span>QR Code Custom</span></span>
+                <span class="inline-flex items-center gap-1.5"><i data-lucide="qr-code" class="w-3.5 h-3.5"></i><span>QR Code</span></span>
             </button>
             <button type="button" id="mainTabBtn-barcode" onclick="switchMainStudioTab('barcode')"
                 class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer">
@@ -62,14 +68,11 @@
         {{-- Left Controls --}}
         <div class="lg:col-span-7 space-y-4">
             {{-- 1. Suggest Template Desain --}}
-            <div class="bg-white rounded-2xl border border-gray-200/80 p-4 sm:p-5 space-y-3 shadow-2xs">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-extrabold uppercase tracking-wider text-gray-500 flex items-center gap-1.5">
-                        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#FF4D00]"></i>
-                        <span>Rekomendasi Template Desain</span>
-                    </span>
-                    <span class="text-[11px] text-gray-400">Klik untuk terapkan gaya instan</span>
-                </div>
+            <div class="mac-card p-5 space-y-3.5">
+                <span class="text-xs font-bold uppercase tracking-wider text-gray-500 flex items-center gap-1.5">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#FF4D00]"></i>
+                    <span>Template Desain</span>
+                </span>
 
                 <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                     <button type="button" onclick="applyQrTemplate('unj_official', this)"
@@ -129,9 +132,9 @@
             </div>
 
             {{-- 2. Konten / Link Tujuan --}}
-            <div class="bg-white rounded-2xl border border-gray-200/80 p-4 sm:p-5 space-y-3.5 shadow-2xs">
+            <div class="mac-card p-5 space-y-3.5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                    <span class="text-xs font-extrabold uppercase tracking-wider text-gray-500">1. Konten QR Code</span>
+                    <span class="text-xs font-bold uppercase tracking-wider text-gray-500">Konten QR</span>
                     <div class="flex flex-wrap gap-1">
                         @foreach (['url' => 'Link / URL', 'wa' => 'WhatsApp', 'wifi' => 'WiFi', 'email' => 'Email', 'text' => 'Teks Bebas'] as $typeKey => $typeLabel)
                             <button type="button" onclick="setQrPayloadType('{{ $typeKey }}')" id="qrTypeBtn-{{ $typeKey }}"
@@ -206,11 +209,8 @@
             </div>
 
             {{-- 3. Custom Logo / Image Tengah --}}
-            <div class="bg-white rounded-2xl border border-gray-200/80 p-4 sm:p-5 space-y-3.5 shadow-2xs">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-extrabold uppercase tracking-wider text-gray-500">2. Gambar / Logo Tengah (Opsional)</span>
-                    <span class="text-[10.5px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Auto Koreksi Error Level H</span>
-                </div>
+            <div class="mac-card p-5 space-y-3.5">
+                <span class="block text-xs font-bold uppercase tracking-wider text-gray-500">Logo Tengah (Opsional)</span>
 
                 <div class="flex flex-wrap items-center gap-2.5">
                     <label class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold cursor-pointer transition-colors">
@@ -250,8 +250,8 @@
             </div>
 
             {{-- 4. Gaya Visual & Bingkai Poster --}}
-            <div class="bg-white rounded-2xl border border-gray-200/80 p-4 sm:p-5 space-y-4 shadow-2xs">
-                <span class="block text-xs font-extrabold uppercase tracking-wider text-gray-500">3. Gaya QR &amp; Bingkai Poster</span>
+            <div class="mac-card p-5 space-y-4">
+                <span class="block text-xs font-bold uppercase tracking-wider text-gray-500">Tampilan &amp; Bingkai</span>
 
                 <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
                     <div>
@@ -327,11 +327,8 @@
 
         {{-- Right Sticky Preview & Export --}}
         <div class="lg:col-span-5 lg:sticky lg:top-20 space-y-4">
-            <div class="bg-white rounded-2xl border border-gray-200/80 p-5 shadow-2xs space-y-4">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-extrabold uppercase tracking-wider text-gray-500">Pratinjau Live</span>
-                    <span id="qrStatusPill" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Siap Pindai</span>
-                </div>
+            <div class="mac-card p-5 space-y-4">
+                <span class="block text-xs font-bold uppercase tracking-wider text-gray-500">Pratinjau Live</span>
 
                 <div class="checkerboard-qr rounded-2xl border border-gray-200/80 p-5 flex items-center justify-center min-h-[340px]">
                     <canvas id="qrPosterCanvas" class="max-w-full max-h-[380px] rounded-xl shadow-md"></canvas>
@@ -377,8 +374,8 @@
 
     {{-- ======================= PANEL 2: BARCODE 1D ======================= --}}
     <div id="mainPanel-barcode" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <div class="lg:col-span-6 bg-white rounded-2xl border border-gray-200/80 p-5 space-y-4 shadow-2xs">
-            <span class="block text-xs font-extrabold uppercase tracking-wider text-gray-500">Konfigurasi Barcode 1D (Inventaris / Arsip)</span>
+        <div class="lg:col-span-6 mac-card p-5 space-y-4">
+            <span class="block text-xs font-bold uppercase tracking-wider text-gray-500">Konfigurasi Barcode</span>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
@@ -427,8 +424,8 @@
             </div>
         </div>
 
-        <div class="lg:col-span-6 bg-white rounded-2xl border border-gray-200/80 p-5 space-y-4 shadow-2xs">
-            <span class="block text-xs font-extrabold uppercase tracking-wider text-gray-500">Pratinjau &amp; Download Barcode</span>
+        <div class="lg:col-span-6 mac-card p-5 space-y-4">
+            <span class="block text-xs font-bold uppercase tracking-wider text-gray-500">Pratinjau Barcode</span>
             <div class="checkerboard-qr rounded-2xl border border-gray-200/80 p-6 flex flex-col items-center justify-center min-h-[260px]">
                 <div class="bg-white px-6 py-4 rounded-xl shadow-sm border border-gray-100 text-center space-y-1 max-w-full overflow-x-auto">
                     <div id="bcTopPreview" class="text-[11px] font-extrabold tracking-wider text-slate-700 uppercase">ARSIP FEB UNJ</div>
@@ -855,12 +852,14 @@
         a.href = off.toDataURL('image/png');
         a.click();
         showQrToast(`QR Code PNG (${scale}px) berhasil diunduh.`);
+        window.logToolActivity?.('qr_barcode', 'download_qr_png', { scale });
     }
 
     async function downloadQrSvg() {
         const svgInstance = new QRCodeStyling({ ...getQrStylingConfig(800), type: 'svg' });
         await svgInstance.download({ name: `QR_FEB_UNJ_${Date.now()}`, extension: 'svg' });
         showQrToast('QR Code SVG vektor berhasil diunduh.');
+        window.logToolActivity?.('qr_barcode', 'download_qr_svg');
     }
 
     async function downloadQrPdf() {
@@ -910,6 +909,7 @@
 
         pdf.save(`QR_Cetak_FEB_UNJ_${layout}.pdf`);
         showQrToast('PDF QR siap cetak berhasil diunduh.');
+        window.logToolActivity?.('qr_barcode', 'download_qr_pdf', { layout });
     }
 
     // ── Barcode 1D ──
@@ -952,6 +952,7 @@
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
         showQrToast('Barcode SVG berhasil diunduh.');
+        window.logToolActivity?.('qr_barcode', 'download_barcode_svg');
     }
 
     function downloadBarcodePng() {
@@ -985,6 +986,7 @@
             a.click();
             URL.revokeObjectURL(url);
             showQrToast('Barcode PNG berhasil diunduh.');
+            window.logToolActivity?.('qr_barcode', 'download_barcode_png');
         };
         img.src = url;
     }

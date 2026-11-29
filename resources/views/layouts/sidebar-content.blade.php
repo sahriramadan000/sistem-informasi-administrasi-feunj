@@ -25,6 +25,8 @@
                                 Peminjaman Ruang
                             @elseif(request()->routeIs('tools.*'))
                                 Tools Administrasi
+                            @elseif(request()->routeIs('interns.*'))
+                                Absensi Magang
                             @else
                                 Persuratan &amp; Arsip
                             @endif
@@ -102,6 +104,18 @@
                 @endif
             </a>
 
+            @if(auth()->user()->canAccessInterns())
+                <a href="{{ route('interns.dashboard') }}"
+                    class="flex items-center justify-between px-2.5 py-2 text-xs font-semibold rounded-xl transition-colors {{ request()->routeIs('interns.*') ? 'bg-orange-50 text-orange-600 font-bold' : 'text-gray-700 hover:bg-gray-100' }}">
+                    <span class="flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full {{ request()->routeIs('interns.*') ? 'bg-orange-500' : 'bg-gray-300' }}"></span>
+                        Absensi Magang
+                    </span>
+                    @if(request()->routeIs('interns.*'))
+                        <i data-lucide="check" style="width: 14px; height: 14px; color: #ea580c;"></i>
+                    @endif
+                </a>
+            @endif
             @if(auth()->user()->isAdmin())
                 <a href="{{ route('admin.dashboard') }}"
                     class="flex items-center justify-between px-2.5 py-2 text-xs font-semibold rounded-xl transition-colors {{ request()->routeIs('admin.*', 'master.users.*') ? 'bg-orange-50 text-orange-600 font-bold' : 'text-gray-700 hover:bg-gray-100' }}">
@@ -342,6 +356,13 @@
                 </span>
                 <i data-lucide="chevron-right" class="ios-right-chevron sidebar-hide-on-collapsed"></i>
             </a>
+            <a href="{{ route('tools.photo-studio') }}" class="ios-nav-item {{ request()->routeIs('tools.photo-studio') ? 'active' : '' }}" title="Studio Foto & Background">
+                <span class="ios-item-label">
+                    <i data-lucide="wand-2" class="ios-menu-icon"></i>
+                    <span class="truncate sidebar-hide-on-collapsed">Studio Foto &amp; BG</span>
+                </span>
+                <i data-lucide="chevron-right" class="ios-right-chevron sidebar-hide-on-collapsed"></i>
+            </a>
         </div>
 
         <div class="ios-nav-section pt-2">
@@ -350,6 +371,53 @@
                 <span class="ios-item-label">
                     <i data-lucide="sparkles" class="ios-menu-icon"></i>
                     <span class="truncate sidebar-hide-on-collapsed">Helper Administrasi</span>
+                </span>
+                <i data-lucide="chevron-right" class="ios-right-chevron sidebar-hide-on-collapsed"></i>
+            </a>
+        </div>
+
+    @elseif(request()->routeIs('interns.*'))
+        {{-- ========================================== --}}
+        {{-- NAVIGASI MODUL ABSENSI ANAK MAGANG --}}
+        {{-- ========================================== --}}
+        <div class="ios-nav-section">
+            <div class="ios-section-title sidebar-hide-on-collapsed">Manajemen Magang</div>
+            <a href="{{ route('interns.dashboard') }}" class="ios-nav-item {{ request()->routeIs('interns.dashboard') ? 'active' : '' }}" title="Dashboard Magang">
+                <span class="ios-item-label">
+                    <i data-lucide="layout-dashboard" class="ios-menu-icon"></i>
+                    <span class="truncate sidebar-hide-on-collapsed">Dashboard</span>
+                </span>
+                <i data-lucide="chevron-right" class="ios-right-chevron sidebar-hide-on-collapsed"></i>
+            </a>
+            <a href="{{ route('interns.index') }}" class="ios-nav-item {{ request()->routeIs('interns.index') ? 'active' : '' }}" title="Data Anak Magang">
+                <span class="ios-item-label">
+                    <i data-lucide="users" class="ios-menu-icon"></i>
+                    <span class="truncate sidebar-hide-on-collapsed">Data Anak Magang</span>
+                </span>
+                <i data-lucide="chevron-right" class="ios-right-chevron sidebar-hide-on-collapsed"></i>
+            </a>
+            <a href="{{ route('interns.attendance-preview') }}" class="ios-nav-item {{ request()->routeIs('interns.attendance-preview') ? 'active' : '' }}" title="Export Absensi PDF">
+                <span class="ios-item-label">
+                    <i data-lucide="printer" class="ios-menu-icon"></i>
+                    <span class="truncate sidebar-hide-on-collapsed">Export Absensi PDF</span>
+                </span>
+                <i data-lucide="chevron-right" class="ios-right-chevron sidebar-hide-on-collapsed"></i>
+            </a>
+        </div>
+
+        <div class="ios-nav-section pt-2">
+            <div class="ios-section-title sidebar-hide-on-collapsed">Master Data</div>
+            <a href="{{ route('interns.schools.index') }}" class="ios-nav-item {{ request()->routeIs('interns.schools.*') ? 'active' : '' }}" title="Master Sekolah">
+                <span class="ios-item-label">
+                    <i data-lucide="graduation-cap" class="ios-menu-icon"></i>
+                    <span class="truncate sidebar-hide-on-collapsed">Master Sekolah</span>
+                </span>
+                <i data-lucide="chevron-right" class="ios-right-chevron sidebar-hide-on-collapsed"></i>
+            </a>
+            <a href="{{ route('interns.placements.index') }}" class="ios-nav-item {{ request()->routeIs('interns.placements.*') ? 'active' : '' }}" title="Master Penempatan">
+                <span class="ios-item-label">
+                    <i data-lucide="map-pin" class="ios-menu-icon"></i>
+                    <span class="truncate sidebar-hide-on-collapsed">Master Penempatan</span>
                 </span>
                 <i data-lucide="chevron-right" class="ios-right-chevron sidebar-hide-on-collapsed"></i>
             </a>
@@ -502,6 +570,17 @@
                     <span class="ios-item-label">
                         <span class="ios-pinned-badge" style="background-color: #dbeafe; color: #1d4ed8; border: 1px solid #bfdbfe;">R</span>
                         <span class="truncate font-medium" style="font-size: 13px;">Peminjaman Ruang</span>
+                    </span>
+                    <i data-lucide="pin" class="ios-pin-icon sidebar-hide-on-collapsed"></i>
+                </a>
+            @endif
+
+            {{-- Modul Absensi Magang --}}
+            @if(!request()->routeIs('interns.*') && auth()->user()->canAccessInterns())
+                <a href="{{ route('interns.dashboard') }}" class="ios-nav-item group" title="Buka Absensi Anak Magang">
+                    <span class="ios-item-label">
+                        <span class="ios-pinned-badge" style="background-color: #fff7ed; color: #ea580c; border: 1px solid #fed7aa;">M</span>
+                        <span class="truncate font-medium" style="font-size: 13px;">Absensi Magang</span>
                     </span>
                     <i data-lucide="pin" class="ios-pin-icon sidebar-hide-on-collapsed"></i>
                 </a>

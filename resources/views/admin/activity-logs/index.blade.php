@@ -256,6 +256,53 @@
                                     'delete' => ['class' => 'bg-rose-50 text-rose-700 border-rose-200/70',       'icon' => 'trash-2'],
                                     default  => ['class' => 'bg-gray-100 text-gray-700 border-gray-200/70',      'icon' => 'circle'],
                                 };
+
+                                $logData = is_array($log->data) ? $log->data : [];
+                                $toolLabels = [
+                                    'photo_studio' => 'Studio Foto & BG',
+                                    'qr_barcode'   => 'QR & Barcode',
+                                    'pdf_image'    => 'PDF ↔ Gambar',
+                                    'pdf_manager'  => 'Kelola PDF',
+                                    'admin_helper' => 'Helper Kampus',
+                                ];
+                                $eventLabels = [
+                                    'ai_remove_bg'         => 'Hapus Background (AI)',
+                                    'export_png'           => 'Export PNG',
+                                    'export_jpg'           => 'Export JPG',
+                                    'export_pdf_a4'        => 'Cetak Pas Foto A4',
+                                    'download_qr_png'      => 'Unduh QR PNG',
+                                    'download_qr_svg'      => 'Unduh QR SVG',
+                                    'download_qr_pdf'      => 'Cetak QR PDF',
+                                    'download_barcode_svg' => 'Unduh Barcode SVG',
+                                    'download_barcode_png' => 'Unduh Barcode PNG',
+                                    'pdf_to_img_single'    => 'PDF ke Gambar',
+                                    'pdf_to_img_zip'       => 'PDF ke Gambar (ZIP)',
+                                    'compress_images_zip'  => 'Kompres Gambar (ZIP)',
+                                    'compress_pdf'         => 'Kompres PDF',
+                                    'split_merge_pdf'      => 'Gabung / Pilih Halaman PDF',
+                                    'split_zip'            => 'Pisah Halaman PDF (ZIP)',
+                                    'watermark_pdf'        => 'Watermark PDF',
+                                    'copy_helper_result'   => 'Salin Hasil Helper',
+                                    'studio_opened'        => 'Membuka Studio',
+                                    'certificate_exported' => 'Export ' . ($logData['format'] ?? 'Dokumen'),
+                                    'word_converted'       => 'Konversi Word → PDF',
+                                    'secure_signature_stamped' => 'Bubuhkan TTD Digital',
+                                    'intern_created'           => 'Tambah Anak Magang' . (!empty($logData['name']) ? ' (' . $logData['name'] . ')' : ''),
+                                    'intern_updated'           => 'Edit Anak Magang' . (!empty($logData['name']) ? ' (' . $logData['name'] . ')' : ''),
+                                    'intern_deleted'           => 'Hapus Anak Magang' . (!empty($logData['name']) ? ' (' . $logData['name'] . ')' : ''),
+                                    'attendance_pdf_exported'  => 'Export PDF Absensi Magang (' . ($logData['intern_count'] ?? 1) . ' peserta)',
+                                    'schools_imported'         => 'Import Excel Master Sekolah (' . ($logData['imported'] ?? 0) . ' data)',
+                                    'placements_imported'      => 'Import Excel Master Penempatan (' . ($logData['imported'] ?? 0) . ' data)',
+                                    'interns_imported'         => 'Import Excel Anak Magang (' . ($logData['imported'] ?? 0) . ' data)',
+                                ];
+                                $rawEvent = $logData['event'] ?? $logData['action'] ?? null;
+                                $eventLabel = $rawEvent ? ($eventLabels[$rawEvent] ?? ucwords(str_replace('_', ' ', $rawEvent))) : null;
+                                $toolLabel = isset($logData['tool']) ? ($toolLabels[$logData['tool']] ?? $logData['tool']) : null;
+                                $studioLabel = match($logData['studio_type'] ?? null) {
+                                    'sipermawa'   => 'Studio Sipermawa',
+                                    'certificate' => 'Studio Sertifikat',
+                                    default       => null,
+                                };
                             @endphp
                             <tr class="hover:bg-emerald-50/20 transition-colors">
                                 <td class="pl-6 pr-3 py-3.5 text-center text-xs font-semibold text-gray-400">
@@ -270,8 +317,26 @@
                                         {{ ucfirst($log->action) }}
                                     </span>
                                 </td>
-                                <td class="px-4 py-3.5 whitespace-nowrap text-xs font-semibold text-gray-800 hidden lg:table-cell">
-                                    {{ $log->model }}
+                                <td class="px-4 py-3.5 text-xs font-semibold text-gray-800 hidden lg:table-cell">
+                                    <div class="flex flex-col gap-1">
+                                        <div class="flex items-center gap-1.5 flex-wrap">
+                                            <span>{{ $log->model }}</span>
+                                            @if ($toolLabel)
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-violet-50 text-violet-700 border border-violet-200/70">
+                                                    {{ $toolLabel }}
+                                                </span>
+                                            @elseif ($studioLabel)
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200/70">
+                                                    {{ $studioLabel }}
+                                                </span>
+                                            @endif
+                                        </div>
+                                        @if ($eventLabel)
+                                            <span class="text-[11px] font-medium text-gray-500">
+                                                {{ $eventLabel }}@if(!empty($logData['letter_number'])) • {{ $logData['letter_number'] }}@endif
+                                            </span>
+                                        @endif
+                                    </div>
                                 </td>
                                 <td class="px-4 py-3.5 whitespace-nowrap text-xs text-gray-600 font-mono hidden lg:table-cell">
                                     {{ $log->model_id ?? '-' }}

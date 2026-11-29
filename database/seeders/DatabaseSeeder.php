@@ -19,26 +19,29 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // Buat user admin default
-        User::create([
-            'name' => 'Administrator',
-            'email' => 'admin@feb.unj.ac.id',
-            'username' => 'admin',
-            'password' => Hash::make('password123'), // Ganti di production
-            'role' => 'admin',
-            'is_active' => true,
-        ]);
+        if (app()->environment('local', 'testing') || env('SEED_DEFAULT_PASSWORD')) {
+            $defaultPassword = (string) (env('SEED_DEFAULT_PASSWORD') ?: 'password123');
 
-        // Buat user operator
-        User::create([
-            'name' => 'Operator Surat',
-            'email' => 'operator@feb.unj.ac.id',
-            'username' => 'operator',
-            'password' => Hash::make('password123'), // Ganti di production
-            'role' => 'operator',
-            'is_active' => true,
-        ]);
+            // Buat user admin default
+            User::create([
+                'name' => 'Administrator',
+                'email' => 'admin@feb.unj.ac.id',
+                'username' => 'admin',
+                'password' => Hash::make($defaultPassword), // Ganti di production
+                'role' => 'admin',
+                'is_active' => true,
+            ]);
 
+            // Buat user operator
+            User::create([
+                'name' => 'Operator Surat',
+                'email' => 'operator@feb.unj.ac.id',
+                'username' => 'operator',
+                'password' => Hash::make($defaultPassword), // Ganti di production
+                'role' => 'operator',
+                'is_active' => true,
+            ]);
+        }
 
         // Buat data klasifikasi surat
         $classifications = [

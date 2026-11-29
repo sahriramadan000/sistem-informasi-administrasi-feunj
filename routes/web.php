@@ -26,6 +26,7 @@ use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\RoomReservationController;
 use App\Http\Controllers\LetterArchiveController;
 use App\Http\Controllers\ToolsController;
+use App\Http\Controllers\InternController;
 
 /*
 |--------------------------------------------------------------------------
@@ -40,10 +41,8 @@ use App\Http\Controllers\ToolsController;
 
 // Authentication Routes
 Route::get('login', [LoginController::class, 'showLoginForm'])->name('login');
-Route::post('login', [LoginController::class, 'login']);
+Route::post('login', [LoginController::class, 'login'])->middleware('throttle:login');
 Route::post('logout', [LoginController::class, 'logout'])->name('logout');
-// Fallback GET route untuk logout (jika CSRF expired)
-Route::get('logout', [LoginController::class, 'logout'])->name('logout.get');
 
 // Public Legal Pages (Google OAuth Consent Screen & Public Info)
 Route::view('privacy-policy', 'legal.privacy-policy')->name('privacy-policy');
@@ -124,13 +123,40 @@ Route::prefix('tools')->name('tools.')->middleware(['auth'])->group(function () 
     Route::get('/pdf-image', [ToolsController::class, 'pdfImage'])->name('pdf-image');
     Route::get('/pdf-manager', [ToolsController::class, 'pdfManager'])->name('pdf-manager');
     Route::get('/admin-helper', [ToolsController::class, 'adminHelper'])->name('admin-helper');
+    Route::get('/photo-studio', [ToolsController::class, 'photoStudio'])->name('photo-studio');
+    Route::post('/log-activity', [ToolsController::class, 'logActivity'])->name('log-activity')->middleware('throttle:60,1');
+});
+
+// Modul Manajemen & Absensi Anak Magang
+Route::prefix('interns')->name('interns.')->middleware(['auth'])->group(function () {
+    Route::get('/dashboard', [InternController::class, 'dashboard'])->name('dashboard');
+    Route::get('/', [InternController::class, 'index'])->name('index');
+    Route::get('/template', [InternController::class, 'downloadInternTemplate'])->name('template');
+    Route::post('/import', [InternController::class, 'importInterns'])->name('import');
+    Route::post('/', [InternController::class, 'store'])->name('store');
+    Route::put('/{intern}', [InternController::class, 'update'])->name('update');
+    Route::delete('/{intern}', [InternController::class, 'destroy'])->name('destroy');
+    Route::get('/schools', [InternController::class, 'schools'])->name('schools.index');
+    Route::get('/schools/template', [InternController::class, 'downloadSchoolTemplate'])->name('schools.template');
+    Route::post('/schools/import', [InternController::class, 'importSchools'])->name('schools.import');
+    Route::post('/schools', [InternController::class, 'storeSchool'])->name('schools.store');
+    Route::put('/schools/{school}', [InternController::class, 'updateSchool'])->name('schools.update');
+    Route::delete('/schools/{school}', [InternController::class, 'destroySchool'])->name('schools.destroy');
+    Route::get('/placements', [InternController::class, 'placements'])->name('placements.index');
+    Route::get('/placements/template', [InternController::class, 'downloadPlacementTemplate'])->name('placements.template');
+    Route::post('/placements/import', [InternController::class, 'importPlacements'])->name('placements.import');
+    Route::post('/placements', [InternController::class, 'storePlacement'])->name('placements.store');
+    Route::put('/placements/{placement}', [InternController::class, 'updatePlacement'])->name('placements.update');
+    Route::delete('/placements/{placement}', [InternController::class, 'destroyPlacement'])->name('placements.destroy');
+    Route::get('/attendance-preview', [InternController::class, 'attendancePreview'])->name('attendance-preview');
+    Route::post('/log-export', [InternController::class, 'logExport'])->name('log-export')->middleware('throttle:60,1');
 });
 
 // Profile Routes (All authenticated users)
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::put('/password', [ProfileController::class, 'updatePassword'])->name('password.update');
+    Route::put('/password', [ProfileController::class, 'updatePassword'])->middleware('throttle:6,1')->name('password.update');
 });
 
 // Admin Routes

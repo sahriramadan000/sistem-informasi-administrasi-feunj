@@ -1282,6 +1282,22 @@
         document.addEventListener('DOMContentLoaded', () => {
             lucide.createIcons();
         });
+        // Global fire-and-forget logger for client-side Tools Administrasi
+        window.logToolActivity = function (tool, event, meta = {}) {
+            try {
+                const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                fetch('{{ route('tools.log-activity') }}', {
+                    method: 'POST',
+                    keepalive: true,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': token,
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({ tool, event, meta })
+                }).catch(() => {});
+            } catch (_) {}
+        };
     </script>
 
     @stack('scripts')

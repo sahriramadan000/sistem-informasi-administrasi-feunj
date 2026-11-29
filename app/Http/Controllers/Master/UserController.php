@@ -77,7 +77,7 @@ class UserController extends Controller
             'name' => 'required|string|max:100',
             'email' => 'required|email|max:150|unique:users,email',
             'username' => 'required|string|max:50|unique:users,username',
-            'password' => 'required|string|min:6|confirmed',
+            'password' => 'required|string|min:8|confirmed',
             'role' => ['required', Rule::in(['admin', 'operator', 'viewer'])],
             'is_active' => 'boolean',
             'can_access_letters' => 'boolean',
@@ -86,6 +86,7 @@ class UserController extends Controller
             'can_access_room_reservations' => 'boolean',
             'can_access_certificates' => 'boolean',
             'can_access_letter_studio' => 'boolean',
+            'can_access_interns' => 'boolean',
         ]);
 
         try {
@@ -97,6 +98,7 @@ class UserController extends Controller
             $validated['can_access_room_reservations'] = $request->has('can_access_room_reservations');
             $validated['can_access_certificates'] = $request->has('can_access_certificates');
             $validated['can_access_letter_studio'] = $request->has('can_access_letter_studio');
+            $validated['can_access_interns'] = $request->has('can_access_interns');
             $validated['password'] = Hash::make($validated['password']);
 
             // Simpan data menggunakan transaction
@@ -166,7 +168,7 @@ class UserController extends Controller
             'name' => 'required|string|max:100',
             'email' => ['required', 'email', 'max:150', Rule::unique('users')->ignore($user->id)],
             'username' => ['required', 'string', 'max:50', Rule::unique('users')->ignore($user->id)],
-            'password' => 'nullable|string|min:6|confirmed',
+            'password' => 'nullable|string|min:8|confirmed',
             'role' => ['required', Rule::in(['admin', 'operator', 'viewer'])],
             'is_active' => 'boolean',
             'can_access_letters' => 'boolean',
@@ -175,6 +177,7 @@ class UserController extends Controller
             'can_access_room_reservations' => 'boolean',
             'can_access_certificates' => 'boolean',
             'can_access_letter_studio' => 'boolean',
+            'can_access_interns' => 'boolean',
         ]);
 
         try {
@@ -186,7 +189,7 @@ class UserController extends Controller
             $validated['can_access_room_reservations'] = $request->has('can_access_room_reservations');
             $validated['can_access_certificates'] = $request->has('can_access_certificates');
             $validated['can_access_letter_studio'] = $request->has('can_access_letter_studio');
-            
+            $validated['can_access_interns'] = $request->has('can_access_interns');
             // Hanya update password jika diisi
             if (!empty($validated['password'])) {
                 $validated['password'] = Hash::make($validated['password']);

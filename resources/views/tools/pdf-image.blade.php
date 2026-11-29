@@ -1,34 +1,43 @@
 @extends('layouts.app')
 
 @section('title', 'PDF <-> Gambar & Kompresi')
+@push('styles')
+<style>
+    .mac-card {
+        background: #ffffff;
+        border-radius: 1.25rem;
+        border: 1px solid rgba(226, 232, 240, 0.85);
+        box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.03), 0 2px 6px -1px rgba(0, 0, 0, 0.02);
+    }
+</style>
+@endpush
 
 @section('content')
-<div class="space-y-5">
-    {{-- Header & Tabs --}}
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-gray-200/80 shadow-2xs">
-        <div class="flex items-center gap-3">
-            <a href="{{ route('tools.index') }}" class="w-9 h-9 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center transition-colors" title="Kembali ke Semua Tools">
+<div class="w-full space-y-6 pb-12">
+    {{-- Header & Tabs (Apple macOS Toolbar Style) --}}
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-gray-200/80">
+        <div class="flex items-center gap-3.5">
+            <a href="{{ route('tools.index') }}" class="w-10 h-10 rounded-xl bg-white hover:bg-gray-50 border border-gray-200/90 text-gray-700 flex items-center justify-center shadow-2xs transition-colors flex-shrink-0" title="Kembali ke Semua Tools">
                 <i data-lucide="arrow-left" class="w-4 h-4"></i>
             </a>
             <div>
-                <h2 class="text-base font-extrabold text-gray-900">Konverter PDF &harr; Gambar &amp; Kompresi</h2>
-                <p class="text-xs text-gray-500">Proses langsung di browser Anda — cepat, aman, dan tanpa mengunggah dokumen rahasia ke server luar.</p>
+                <h1 class="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">PDF &harr; Gambar &amp; Kompresi</h1>
+                <p class="text-xs sm:text-sm text-gray-500">Konversi halaman PDF, gabung gambar ke PDF, dan kompres ukuran berkas.</p>
             </div>
         </div>
 
-        <div class="flex flex-wrap p-1 rounded-xl bg-gray-100 border border-gray-200/80 self-start md:self-auto gap-1">
-            <button type="button" id="piTabBtn-pdf-to-img" onclick="switchPiTab('pdf-to-img')" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all">
-                PDF &rarr; JPG / PNG
+        <div class="inline-flex flex-wrap p-1 rounded-xl bg-gray-100/90 border border-gray-200/80 self-start md:self-auto gap-1">
+            <button type="button" id="piTabBtn-pdf-to-img" onclick="switchPiTab('pdf-to-img')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all">
+                <span class="inline-flex items-center gap-1.5"><i data-lucide="file-image" class="w-3.5 h-3.5"></i><span>PDF &rarr; Gambar</span></span>
             </button>
-            <button type="button" id="piTabBtn-img-to-pdf" onclick="switchPiTab('img-to-pdf')" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all">
-                Gambar &rarr; PDF
+            <button type="button" id="piTabBtn-img-to-pdf" onclick="switchPiTab('img-to-pdf')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all">
+                <span class="inline-flex items-center gap-1.5"><i data-lucide="images" class="w-3.5 h-3.5"></i><span>Gambar &rarr; PDF</span></span>
             </button>
-            <button type="button" id="piTabBtn-compress" onclick="switchPiTab('compress')" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all">
-                Kompres File
+            <button type="button" id="piTabBtn-compress" onclick="switchPiTab('compress')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all">
+                <span class="inline-flex items-center gap-1.5"><i data-lucide="minimize-2" class="w-3.5 h-3.5"></i><span>Kompres File</span></span>
             </button>
         </div>
     </div>
-
     {{-- Progress Overlay --}}
     <div id="piProgressBar" class="hidden bg-orange-50 border border-orange-200 rounded-2xl p-4 flex items-center justify-between gap-3">
         <div class="flex items-center gap-3">
@@ -44,7 +53,7 @@
     {{-- ======================= TAB 1: PDF -> JPG / PNG ======================= --}}
     <div id="piPanel-pdf-to-img" class="space-y-4">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-            <div class="lg:col-span-4 bg-white rounded-2xl border border-gray-200/80 p-5 space-y-4 shadow-2xs">
+            <div class="lg:col-span-4 mac-card p-5 space-y-4">
                 <label class="flex flex-col items-center justify-center gap-2 p-5 border-2 border-dashed border-emerald-300 hover:border-emerald-500 rounded-2xl bg-emerald-50/40 hover:bg-emerald-50 transition-all cursor-pointer text-center">
                     <div class="w-10 h-10 rounded-xl bg-white border border-emerald-200 text-emerald-600 flex items-center justify-center shadow-2xs">
                         <i data-lucide="file-up" class="w-5 h-5"></i>
@@ -88,7 +97,7 @@
                 </button>
             </div>
 
-            <div class="lg:col-span-8 bg-white rounded-2xl border border-gray-200/80 p-5 space-y-3 shadow-2xs min-h-[340px]">
+            <div class="lg:col-span-8 mac-card p-5 space-y-3 min-h-[340px]">
                 <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-gray-100">
                     <span id="p2iPageCountInfo" class="text-xs font-bold text-gray-700">Pratinjau Halaman PDF</span>
                     <div class="flex items-center gap-2">
@@ -109,7 +118,7 @@
     {{-- ======================= TAB 2: GAMBAR -> PDF ======================= --}}
     <div id="piPanel-img-to-pdf" class="hidden space-y-4">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-            <div class="lg:col-span-4 bg-white rounded-2xl border border-gray-200/80 p-5 space-y-4 shadow-2xs">
+            <div class="lg:col-span-4 mac-card p-5 space-y-4">
                 <label class="flex flex-col items-center justify-center gap-2 p-5 border-2 border-dashed border-sky-300 hover:border-sky-500 rounded-2xl bg-sky-50/40 hover:bg-sky-50 transition-all cursor-pointer text-center">
                     <div class="w-10 h-10 rounded-xl bg-white border border-sky-200 text-sky-600 flex items-center justify-center shadow-2xs">
                         <i data-lucide="images" class="w-5 h-5"></i>
@@ -154,7 +163,7 @@
                 </button>
             </div>
 
-            <div class="lg:col-span-8 bg-white rounded-2xl border border-gray-200/80 p-5 space-y-3 shadow-2xs min-h-[340px]">
+            <div class="lg:col-span-8 mac-card p-5 space-y-3 min-h-[340px]">
                 <div class="flex items-center justify-between pb-2 border-b border-gray-100">
                     <span id="i2pCountLabel" class="text-xs font-bold text-gray-700">Antrean Gambar (0)</span>
                     <button type="button" onclick="clearImagesQueue()" class="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer">Kosongkan</button>
@@ -172,11 +181,8 @@
     {{-- ======================= TAB 3: KOMPRES FILE ======================= --}}
     <div id="piPanel-compress" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
         {{-- Kompres Gambar --}}
-        <div class="bg-white rounded-2xl border border-gray-200/80 p-5 space-y-4 shadow-2xs">
-            <div class="flex items-center justify-between">
-                <h3 class="text-sm font-extrabold text-gray-900">Kompres Gambar (JPG / PNG / WebP)</h3>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">Batch</span>
-            </div>
+        <div class="mac-card p-5 space-y-4">
+            <h3 class="text-sm font-bold text-gray-900">Kompres Gambar (JPG / PNG / WebP)</h3>
 
             <label class="flex flex-col items-center justify-center gap-1.5 p-4 border-2 border-dashed border-amber-300 hover:border-amber-500 rounded-2xl bg-amber-50/40 cursor-pointer text-center">
                 <i data-lucide="image-down" class="w-5 h-5 text-amber-600"></i>
@@ -213,11 +219,8 @@
         </div>
 
         {{-- Kompres PDF --}}
-        <div class="bg-white rounded-2xl border border-gray-200/80 p-5 space-y-4 shadow-2xs">
-            <div class="flex items-center justify-between">
-                <h3 class="text-sm font-extrabold text-gray-900">Kompres Dokumen PDF</h3>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">Scan / Surat</span>
-            </div>
+        <div class="mac-card p-5 space-y-4">
+            <h3 class="text-sm font-bold text-gray-900">Kompres Dokumen PDF</h3>
 
             <div class="grid grid-cols-2 gap-3">
                 <div>
@@ -252,9 +255,7 @@
                 </button>
             </div>
 
-            <p class="text-[11px] text-gray-500 leading-relaxed bg-gray-50 p-3 rounded-xl border border-gray-100">
-                Cocok untuk memperkecil PDF hasil scan yang ukurannya puluhan MB agar muat di portal unggah kampus atau WhatsApp.
-            </p>
+            {{-- Info footer removed for cleaner UI --}}
         </div>
     </div>
 </div>
@@ -395,6 +396,7 @@
             a.download = `${p2iBaseName}_Hal${String(pageNum).padStart(2, '0')}.${ext}`;
             a.href = url;
             a.click();
+            window.logToolActivity?.('pdf_image', 'pdf_to_img_single', { page: pageNum, format: ext });
             setTimeout(() => URL.revokeObjectURL(url), 1000);
         } finally {
             setPiProgress(false);
@@ -426,6 +428,7 @@
             a.download = `${p2iBaseName}_${ext.toUpperCase()}.zip`;
             a.href = url;
             a.click();
+            window.logToolActivity?.('pdf_image', 'pdf_to_img_zip', { pages: targets.length, format: ext });
             setTimeout(() => URL.revokeObjectURL(url), 2000);
         } finally {
             setPiProgress(false);
@@ -634,6 +637,7 @@
         a.download = `Gambar_Terkompres_${Date.now()}.zip`;
         a.href = u;
         a.click();
+        window.logToolActivity?.('pdf_image', 'compress_images_zip', { count: compressedImgs.length });
         setTimeout(() => URL.revokeObjectURL(u), 2000);
     }
 
@@ -682,7 +686,7 @@
             document.getElementById('cmpPdfStats').textContent = `${fmtBytes(file.size)} \u2192 ${fmtBytes(outBlob.size)}`;
             document.getElementById('cmpPdfSavedBadge').textContent = savedPct > 0 ? `Hemat ${savedPct}%` : 'Selesai';
             document.getElementById('cmpPdfResultBox').classList.remove('hidden');
-
+            window.logToolActivity?.('pdf_image', 'compress_pdf', { pages: doc.numPages, saved_pct: savedPct });
             document.getElementById('cmpPdfDownloadBtn').onclick = () => {
                 const u = URL.createObjectURL(outBlob);
                 const a = document.createElement('a');

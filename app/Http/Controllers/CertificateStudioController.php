@@ -96,6 +96,11 @@ class CertificateStudioController extends Controller
 
         $driveService = app(GoogleDriveService::class);
         $gdriveReady = $driveService->isConnected() && !empty($driveService->getRootFolderId());
+        AuditLogService::log('update', 'Letter', $letter->id, [
+            'event' => 'studio_opened',
+            'studio_type' => $studioMode === 'letter' ? 'sipermawa' : 'certificate',
+            'letter_number' => $letter->letter_number,
+        ]);
 
         return view('certificates.studio', compact(
             'letter',
@@ -131,7 +136,8 @@ class CertificateStudioController extends Controller
         try {
             $type = $validated['asset_type'];
             $file = $request->file('asset_file');
-            $ext = strtolower($file->getClientOriginalExtension() ?: 'png');
+            $guessedExt = strtolower((string) ($file->guessExtension() ?: 'png'));
+            $ext = in_array($guessedExt, ['png', 'webp', 'jpg', 'jpeg'], true) ? $guessedExt : 'png';
 
             if ($type === 'letterhead') {
                 if (!auth()->user()?->canAccessLetterStudio()) {
@@ -354,10 +360,21 @@ class CertificateStudioController extends Controller
         $validated = $request->validate([
             'format' => 'required|in:pdf,png,jpg,pdf_batch,zip_pdf,zip_png,zip_jpg',
             'page_count' => 'nullable|integer|min:1|max:500',
+            'studio_type' => 'nullable|in:sipermawa,certificate',
         ]);
+
+        $studioType = $validated['studio_type'] ?? (
+            ($letter->letterType?->supports_letter_studio
+                || str_contains(strtolower($letter->letterType?->name ?? ''), 'sipermawa')
+                || strtolower($letter->letterType?->code ?? '') === 'smw')
+                ? 'sipermawa'
+                : 'certificate'
+        );
 
         AuditLogService::log('update', 'Letter', $letter->id, [
             'letter_number' => $letter->letter_number,
+            'studio_type' => $studioType,
+            'event' => 'certificate_exported',
             'action' => 'certificate_exported',
             'format' => strtoupper($validated['format']),
             'page_count' => (int) ($validated['page_count'] ?? 1),
@@ -521,6 +538,13 @@ class CertificateStudioController extends Controller
                 $pdfBinary = $driveService->convertWordToPdf($file);
                 File::put($cacheFile, $pdfBinary);
             }
+            AuditLogService::log('create', 'Letter', null, [
+                'studio_type' => 'sipermawa',
+                'event' => 'word_converted',
+                'file_name' => $file->getClientOriginalName(),
+                'extension' => $ext,
+                'cache_hit' => $fromCache,
+            ]);
 
             return response($pdfBinary, 200, [
                 'Content-Type' => 'application/pdf',

@@ -1,10 +1,19 @@
+# Block direct access to sensitive files and directories if DocumentRoot points to project root
+<FilesMatch "(^\.env|^\.git|composer\.(json|lock)|package(-lock)?\.json|artisan|phpunit\.xml)">
+    Require all denied
+</FilesMatch>
+
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    
+
+    # Block access to hidden directories (.git, etc.) and internal folders
+    RewriteRule (^|/)\.(?!well-known) - [F,L]
+    RewriteRule ^(app|bootstrap|config|database|resources|routes|storage|tests|vendor)/ - [F,L]
+
     # Redirect to public folder
     RewriteCond %{REQUEST_URI} !^/public/
     RewriteRule ^(.*)$ /public/$1 [L,QSA]
-    
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

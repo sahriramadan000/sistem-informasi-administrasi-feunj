@@ -30,6 +30,7 @@ class User extends Authenticatable
         'can_access_room_reservations',
         'can_access_certificates',
         'can_access_letter_studio',
+        'can_access_interns',
     ];
 
     /**
@@ -57,6 +58,7 @@ class User extends Authenticatable
         'can_access_room_reservations' => 'boolean',
         'can_access_certificates' => 'boolean',
         'can_access_letter_studio' => 'boolean',
+        'can_access_interns' => 'boolean',
     ];
 
     /**
@@ -116,6 +118,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Cek apakah user diizinkan mengakses Modul Absensi Anak Magang / PKL
+     */
+    public function canAccessInterns(): bool
+    {
+        return $this->isAdmin() || (bool) $this->can_access_interns;
+    }
+
+    /**
      * Cek apakah user punya akses ke lebih dari 1 modul (Modul Tools selalu tersedia untuk semua user)
      */
     public function hasMultipleModules(): bool
@@ -125,6 +135,7 @@ class User extends Authenticatable
         if ($this->can_access_archives) $count++;
         if ($this->can_access_legalizations) $count++;
         if ($this->can_access_room_reservations) $count++;
+        if ($this->can_access_interns) $count++;
         if ($this->isAdmin()) $count++;
 
         return $count >= 2;

@@ -673,11 +673,13 @@
                                                                     <i data-lucide="eye" class="w-3.5 h-3.5 text-slate-500"></i>
                                                                     <span>Pratinjau Dokumen</span>
                                                                 </button>
-                                                                <a href="{{ $letter->drive_url }}" target="_blank" rel="noopener noreferrer"
-                                                                    class="w-full text-left px-3 py-1.5 hover:bg-slate-50 flex items-center gap-2">
-                                                                    <i data-lucide="external-link" class="w-3.5 h-3.5 text-slate-500"></i>
-                                                                    <span>Buka di Google Drive</span>
-                                                                </a>
+                                                                @if(preg_match('/^https?:\/\//i', (string) $letter->drive_url))
+                                                                    <a href="{{ $letter->drive_url }}" target="_blank" rel="noopener noreferrer"
+                                                                        class="w-full text-left px-3 py-1.5 hover:bg-slate-50 flex items-center gap-2">
+                                                                        <i data-lucide="external-link" class="w-3.5 h-3.5 text-slate-500"></i>
+                                                                        <span>Buka di Google Drive</span>
+                                                                    </a>
+                                                                @endif
                                                             @endif
 
                                                             <button type="button" onclick="copyToClipboard('{{ addslashes($letter->letter_number) }}', 'Nomor surat disalin!')"
@@ -767,11 +769,13 @@
                                                             title="Pratinjau Dokumen">
                                                             <i data-lucide="eye" class="w-3.5 h-3.5"></i>
                                                         </button>
-                                                        <a href="{{ $letter->drive_url }}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();"
-                                                            class="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors"
-                                                            title="Buka di Google Drive">
-                                                            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
-                                                        </a>
+                                                        @if(preg_match('/^https?:\/\//i', (string) $letter->drive_url))
+                                                            <a href="{{ $letter->drive_url }}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();"
+                                                                class="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+                                                                title="Buka di Google Drive">
+                                                                <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                                                            </a>
+                                                        @endif
                                                     @elseif ($canManage)
                                                         <button type="button" onclick="event.stopPropagation(); openArchiveModal({{ $letter->id }}, '{{ addslashes($letter->letter_number) }}', '')"
                                                             class="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
@@ -1005,11 +1009,13 @@
                                                                         <i data-lucide="eye" class="w-3.5 h-3.5 text-emerald-600"></i>
                                                                         <span>Lihat</span>
                                                                     </button>
-                                                                    <a href="{{ $letter->drive_url }}" target="_blank" rel="noopener noreferrer"
-                                                                        class="p-1.5 rounded-lg text-gray-400 hover:text-emerald-700 hover:bg-emerald-50 border border-transparent hover:border-emerald-200 transition-colors"
-                                                                        title="Buka Dokumen di Google Drive">
-                                                                        <i data-lucide="external-link" class="w-4 h-4"></i>
-                                                                    </a>
+                                                                    @if(preg_match('/^https?:\/\//i', (string) $letter->drive_url))
+                                                                        <a href="{{ $letter->drive_url }}" target="_blank" rel="noopener noreferrer"
+                                                                            class="p-1.5 rounded-lg text-gray-400 hover:text-emerald-700 hover:bg-emerald-50 border border-transparent hover:border-emerald-200 transition-colors"
+                                                                            title="Buka Dokumen di Google Drive">
+                                                                            <i data-lucide="external-link" class="w-4 h-4"></i>
+                                                                        </a>
+                                                                    @endif
                                                                 @else
                                                                     @if ($canManage)
                                                                         <button type="button" onclick="openArchiveModal({{ $letter->id }}, '{{ addslashes($letter->letter_number) }}', '')"

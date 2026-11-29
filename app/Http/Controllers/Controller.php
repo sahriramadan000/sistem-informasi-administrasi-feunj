@@ -25,7 +25,14 @@ class Controller extends BaseController
         $errorId = ErrorTrackingService::logError($exception, $context);
         
         return back()
-            ->withInput()
+            ->withInput(request()->except([
+                'password',
+                'password_confirmation',
+                'current_password',
+                'new_password',
+                'new_password_confirmation',
+                '_token',
+            ]))
             ->withErrors(['error' => $userMessage]);
     }
 }

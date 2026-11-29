@@ -480,7 +480,7 @@
                             </div>
                             <div class="flex items-center justify-between text-[11px] text-gray-500 pt-1">
                                 <span>Kosongkan jika ingin menghapus tautan arsip digital.</span>
-                                @if ($letter->is_archived)
+                                @if ($letter->is_archived && preg_match('/^https?:\/\//i', (string) $letter->drive_url))
                                     <a href="{{ $letter->drive_url }}" target="_blank" rel="noopener noreferrer"
                                         class="inline-flex items-center gap-1 text-emerald-600 hover:text-emerald-700 font-semibold underline">
                                         <i data-lucide="external-link" class="w-3 h-3"></i>

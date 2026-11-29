@@ -854,6 +854,16 @@
             });
         }
 
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
         function showWeeklyEventDetail(event) {
             const detailEl = document.getElementById('weekly-event-detail');
             const start = event.start;
@@ -868,28 +878,28 @@
                         <i data-lucide="building" class="w-4 h-4 text-slate-500"></i>
                     </div>
                     <div>
-                        <h4 class="font-bold text-slate-800 text-lg leading-tight">${event.title}</h4>
-                        <p class="text-xs text-slate-500 mt-1">${dateStr}</p>
+                        <h4 class="font-bold text-slate-800 text-lg leading-tight">${escapeHtml(event.title)}</h4>
+                        <p class="text-xs text-slate-500 mt-1">${escapeHtml(dateStr)}</p>
                     </div>
                 </div>
                 
                 <div class="mt-5 p-4 rounded-2xl bg-orange-50 border border-orange-100">
                     <div class="flex items-center gap-3 mb-2">
                         <i data-lucide="clock" class="w-4 h-4 text-orange-500"></i>
-                        <span class="text-sm font-semibold text-orange-800">${timeStr}</span>
+                        <span class="text-sm font-semibold text-orange-800">${escapeHtml(timeStr)}</span>
                     </div>
                     <div class="flex items-center gap-3 mb-2">
                         <i data-lucide="door-open" class="w-4 h-4 text-orange-500"></i>
-                        <span class="text-sm font-semibold text-orange-800">${event.extendedProps.room_name || 'Ruangan'}</span>
+                        <span class="text-sm font-semibold text-orange-800">${escapeHtml(event.extendedProps.room_name || 'Ruangan')}</span>
                     </div>
                     <div class="flex items-center gap-3">
                         <i data-lucide="user-round" class="w-4 h-4 text-orange-500"></i>
-                        <span class="text-sm font-semibold text-orange-800">${event.extendedProps.requester_name || '-'}</span>
+                        <span class="text-sm font-semibold text-orange-800">${escapeHtml(event.extendedProps.requester_name || '-')}</span>
                     </div>
                 </div>
                 
                 <div class="mt-4 text-sm text-slate-600">
-                    Agenda ini dilaksanakan di <strong>${event.extendedProps.room_name || 'Ruangan'}</strong> pada jam yang telah ditentukan.
+                    Agenda ini dilaksanakan di <strong>${escapeHtml(event.extendedProps.room_name || 'Ruangan')}</strong> pada jam yang telah ditentukan.
                 </div>
             `;
             
@@ -1060,7 +1070,7 @@
                     
                     if(contentEl) contentEl.innerHTML = `
                         <div class="flex-1 flex flex-col justify-center animate-[pageFadeIn_0.5s_ease_both] pb-2">
-                            <h4 class="text-lg md:text-xl font-black text-slate-800 line-clamp-2 leading-tight tracking-tight" title="${item.event_name || 'Kegiatan'}">${item.event_name || 'Kegiatan'}</h4>
+                            <h4 class="text-lg md:text-xl font-black text-slate-800 line-clamp-2 leading-tight tracking-tight" title="${escapeHtml(item.event_name || 'Kegiatan')}">${escapeHtml(item.event_name || 'Kegiatan')}</h4>
                         </div>
                         
                         <div class="mt-auto -mx-5 lg:-mx-6 -mb-5 lg:-mb-6 border-t border-red-100 flex items-stretch h-[52px] bg-white">
@@ -1073,13 +1083,13 @@
                             <!-- Tengah: Nama Pemohon -->
                             <div class="flex items-center justify-center gap-2 flex-1 px-4 min-w-0">
                                 <i data-lucide="user" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
-                                <span class="text-xs font-bold text-slate-500 uppercase tracking-widest truncate mt-0.5">${item.requester_name || item.contact_person || 'Anonim'}</span>
+                                <span class="text-xs font-bold text-slate-500 uppercase tracking-widest truncate mt-0.5">${escapeHtml(item.requester_name || item.contact_person || 'Anonim')}</span>
                             </div>
                             
                             <!-- Kanan: Jam Pelaksanaan -->
                             <div class="flex items-center justify-center gap-1.5 w-[30%] px-2 text-red-600 bg-red-50/30 border-l border-red-100">
                                 <i data-lucide="clock" class="w-3.5 h-3.5 shrink-0 text-red-400"></i>
-                                <span class="font-mono text-md font-bold tracking-tighter pt-0.5">${item.start_label}-${item.end_label}</span>
+                                <span class="font-mono text-md font-bold tracking-tighter pt-0.5">${escapeHtml(item.start_label)}-${escapeHtml(item.end_label)}</span>
                             </div>
                         </div>
                     `;
@@ -1307,12 +1317,12 @@
                                 <div class="w-3 h-3 rounded-full bg-white pulse-dot border-none"></div>
                             </div>
                             <span class="text-xl font-bold tracking-[0.3em] uppercase text-white drop-shadow-md">Sedang Berlangsung</span>
-                            <span class="ml-auto text-3xl xl:text-4xl font-extrabold font-mono text-orange-900 bg-white/90 backdrop-blur-xl px-6 py-2.5 rounded-2xl shadow-xl shadow-black/10">${active.start_label} - ${active.end_label}</span>
+                            <span class="ml-auto text-3xl xl:text-4xl font-extrabold font-mono text-orange-900 bg-white/90 backdrop-blur-xl px-6 py-2.5 rounded-2xl shadow-xl shadow-black/10">${escapeHtml(active.start_label)} - ${escapeHtml(active.end_label)}</span>
                         </div>
 
                         <!-- Content -->
                         <div class="flex flex-col justify-center relative z-10 flex-1 px-10 xl:px-14 min-h-0 py-6">
-                            <h2 class="text-4xl xl:text-[4rem] font-black text-white leading-[1.15] mb-8 font-display tracking-tight drop-shadow-lg line-clamp-3">${active.event_name}</h2>
+                            <h2 class="text-4xl xl:text-[4rem] font-black text-white leading-[1.15] mb-8 font-display tracking-tight drop-shadow-lg line-clamp-3">${escapeHtml(active.event_name)}</h2>
                             
                             <div class="flex flex-wrap items-center gap-4 text-white shrink-0">
                                 
@@ -1322,7 +1332,7 @@
                                     </div>
                                     <div class="flex flex-col leading-tight">
                                         <span class="text-[11px] font-bold tracking-[0.2em] uppercase text-white/60">Penanggung Jawab</span>
-                                        <span class="text-xl xl:text-2xl font-black text-white">${active.requester_name}</span>
+                                        <span class="text-xl xl:text-2xl font-black text-white">${escapeHtml(active.requester_name)}</span>
                                     </div>
                                 </div>
 
@@ -1333,7 +1343,7 @@
                                     </div>
                                     <div class="flex flex-col leading-tight">
                                         <span class="text-[11px] font-bold tracking-[0.2em] uppercase text-white/60">Kontak</span>
-                                        <span class="text-xl xl:text-2xl font-black text-white">${active.contact_person}</span>
+                                        <span class="text-xl xl:text-2xl font-black text-white">${escapeHtml(active.contact_person)}</span>
                                     </div>
                                 </div>
                                 ` : ''}
@@ -1345,7 +1355,7 @@
                                     </div>
                                     <div class="flex flex-col leading-tight">
                                         <span class="text-[11px] font-bold tracking-[0.2em] uppercase text-white/60">Ruangan</span>
-                                        <span class="text-xl xl:text-2xl font-black text-white">${active.room_name}</span>
+                                        <span class="text-xl xl:text-2xl font-black text-white">${escapeHtml(active.room_name)}</span>
                                     </div>
                                 </div>
                                 ` : ''}
@@ -1434,7 +1444,7 @@
                                 <i data-lucide="clock-4" class="w-4 h-4 animate-bounce"></i>
                                 AGENDA SELANJUTNYA
                             </span>
-                            <h2 class="text-4xl xl:text-[4rem] font-black text-slate-900 leading-[1.15] mb-8 font-display tracking-tight drop-shadow-md line-clamp-3">${upcoming.event_name}</h2>
+                            <h2 class="text-4xl xl:text-[4rem] font-black text-slate-900 leading-[1.15] mb-8 font-display tracking-tight drop-shadow-md line-clamp-3">${escapeHtml(upcoming.event_name)}</h2>
                             
                             <div class="flex flex-wrap items-center gap-4 text-slate-800 shrink-0">
 
@@ -1444,7 +1454,7 @@
                                     </div>
                                     <div class="flex flex-col leading-tight">
                                         <span class="text-[11px] font-bold tracking-[0.2em] uppercase text-amber-900/60">Penanggung Jawab</span>
-                                        <span class="text-xl xl:text-2xl font-black text-slate-900">${upcoming.requester_name}</span>
+                                        <span class="text-xl xl:text-2xl font-black text-slate-900">${escapeHtml(upcoming.requester_name)}</span>
                                     </div>
                                 </div>
 
@@ -1455,7 +1465,7 @@
                                     </div>
                                     <div class="flex flex-col leading-tight">
                                         <span class="text-[11px] font-bold tracking-[0.2em] uppercase text-amber-900/60">Kontak</span>
-                                        <span class="text-xl xl:text-2xl font-black text-slate-900">${upcoming.contact_person}</span>
+                                        <span class="text-xl xl:text-2xl font-black text-slate-900">${escapeHtml(upcoming.contact_person)}</span>
                                     </div>
                                 </div>
                                 ` : ''}
@@ -1467,7 +1477,7 @@
                                     </div>
                                     <div class="flex flex-col leading-tight">
                                         <span class="text-[11px] font-bold tracking-[0.2em] uppercase text-amber-900/60">Ruangan</span>
-                                        <span class="text-xl xl:text-2xl font-black text-slate-900">${upcoming.room_name}</span>
+                                        <span class="text-xl xl:text-2xl font-black text-slate-900">${escapeHtml(upcoming.room_name)}</span>
                                     </div>
                                 </div>
                                 ` : ''}
@@ -1480,7 +1490,7 @@
                                 <div class="flex flex-col gap-2">
                                     <span class="text-sm font-bold text-amber-900/70 uppercase tracking-[0.25em] flex items-center gap-2 drop-shadow-sm"><i data-lucide="calendar" class="w-5 h-5"></i> Jadwal Pelaksanaan</span>
                                     <span class="text-5xl xl:text-6xl font-black font-mono tracking-tighter text-slate-800 drop-shadow-sm leading-none">
-                                        ${upcoming.start_label} - ${upcoming.end_label}
+                                        ${escapeHtml(upcoming.start_label)} - ${escapeHtml(upcoming.end_label)}
                                     </span>
                                 </div>
                                 <div class="flex flex-col items-end gap-2 text-right">

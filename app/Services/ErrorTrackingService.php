@@ -52,7 +52,7 @@ class ErrorTrackingService
             'request_method' => request()->method(),
             'request_ip' => request()->ip(),
             'user_agent' => request()->userAgent(),
-            'query_parameters' => request()->query(),
+            'query_parameters' => self::sanitizeFormData(request()->query()),
             'form_data' => self::sanitizeFormData(request()->all()),
             'additional_data' => $additionalData,
         ];
@@ -244,11 +244,32 @@ class ErrorTrackingService
      */
     private static function sanitizeFormData(array $data): array
     {
-        $sensitiveFields = ['password', 'password_confirmation', 'token', 'api_key', 'secret'];
-        
+        $sensitivePatterns = [
+            'password',
+            'secret',
+            'token',
+            'api_key',
+            'apikey',
+            'authorization',
+            'cookie',
+            'code',
+            'state',
+        ];
+
         foreach ($data as $key => $value) {
-            if (in_array(strtolower($key), $sensitiveFields)) {
+            $normalizedKey = strtolower((string) $key);
+            $isSensitive = false;
+            foreach ($sensitivePatterns as $pattern) {
+                if (str_contains($normalizedKey, $pattern)) {
+                    $isSensitive = true;
+                    break;
+                }
+            }
+
+            if ($isSensitive) {
                 $data[$key] = '***REDACTED***';
+            } elseif (is_array($value)) {
+                $data[$key] = self::sanitizeFormData($value);
             }
         }
 

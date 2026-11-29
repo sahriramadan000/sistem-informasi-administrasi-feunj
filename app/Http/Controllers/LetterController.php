@@ -471,7 +471,7 @@ class LetterController extends Controller
                 'classification_id' => 'required|exists:classification_letters,id',
                 'signatory_id' => 'required|exists:signatories,id',
                 'security_classification' => 'required|in:B,T,R,SR',
-                'drive_url' => 'nullable|string|max:1000',
+                'drive_url' => 'nullable|url:http,https|max:1000',
             ];
 
             // Jika jenis surat memerlukan keperluan, tambahkan validasi
@@ -630,7 +630,7 @@ class LetterController extends Controller
 
             $request->validate([
                 'archive_file' => "nullable|file|mimes:pdf,jpg,jpeg,png,doc,docx|max:{$maxKb}",
-                'drive_url' => 'nullable|string|max:1000',
+                'drive_url' => 'nullable|url:http,https|max:1000',
                 'remove_archive' => 'nullable|boolean',
             ], [
                 'archive_file.mimes' => 'Format file harus PDF, JPG, PNG, DOC, atau DOCX.',

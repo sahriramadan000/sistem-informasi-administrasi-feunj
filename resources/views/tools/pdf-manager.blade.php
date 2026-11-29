@@ -1,34 +1,43 @@
 @extends('layouts.app')
 
 @section('title', 'Kelola & Watermark PDF')
+@push('styles')
+<style>
+    .mac-card {
+        background: #ffffff;
+        border-radius: 1.25rem;
+        border: 1px solid rgba(226, 232, 240, 0.85);
+        box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.03), 0 2px 6px -1px rgba(0, 0, 0, 0.02);
+    }
+</style>
+@endpush
 
 @section('content')
-<div class="space-y-5">
-    {{-- Header & Tab Switcher --}}
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-gray-200/80 shadow-2xs">
-        <div class="flex items-center gap-3">
-            <a href="{{ route('tools.index') }}" class="w-9 h-9 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center transition-colors" title="Kembali ke Semua Tools">
+<div class="w-full space-y-6 pb-12">
+    {{-- Header & Tab Switcher (Apple macOS Toolbar Style) --}}
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-gray-200/80">
+        <div class="flex items-center gap-3.5">
+            <a href="{{ route('tools.index') }}" class="w-10 h-10 rounded-xl bg-white hover:bg-gray-50 border border-gray-200/90 text-gray-700 flex items-center justify-center shadow-2xs transition-colors flex-shrink-0" title="Kembali ke Semua Tools">
                 <i data-lucide="arrow-left" class="w-4 h-4"></i>
             </a>
             <div>
-                <h2 class="text-base font-extrabold text-gray-900">Kelola Halaman &amp; Watermark PDF</h2>
-                <p class="text-xs text-gray-500">Gabung PDF tanpa menurunkan kualitas teks, putar/pisah/hapus halaman, serta pasang watermark dokumen.</p>
+                <h1 class="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">Kelola &amp; Watermark PDF</h1>
+                <p class="text-xs sm:text-sm text-gray-500">Gabung, pisah, putar halaman, dan tambahkan watermark dokumen PDF.</p>
             </div>
         </div>
 
-        <div class="flex flex-wrap p-1 rounded-xl bg-gray-100 border border-gray-200/80 self-start md:self-auto gap-1">
-            <button type="button" id="pmTabBtn-merge" onclick="switchPmTab('merge')" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all">
-                Gabung PDF (Merge)
+        <div class="inline-flex flex-wrap p-1 rounded-xl bg-gray-100/90 border border-gray-200/80 self-start md:self-auto gap-1">
+            <button type="button" id="pmTabBtn-merge" onclick="switchPmTab('merge')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all">
+                <span class="inline-flex items-center gap-1.5"><i data-lucide="files" class="w-3.5 h-3.5"></i><span>Gabung PDF</span></span>
             </button>
-            <button type="button" id="pmTabBtn-split" onclick="switchPmTab('split')" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all">
-                Pisah / Putar / Hapus
+            <button type="button" id="pmTabBtn-split" onclick="switchPmTab('split')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all">
+                <span class="inline-flex items-center gap-1.5"><i data-lucide="scissors" class="w-3.5 h-3.5"></i><span>Pisah / Putar / Hapus</span></span>
             </button>
-            <button type="button" id="pmTabBtn-watermark" onclick="switchPmTab('watermark')" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all">
-                Watermark Dokumen
+            <button type="button" id="pmTabBtn-watermark" onclick="switchPmTab('watermark')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all">
+                <span class="inline-flex items-center gap-1.5"><i data-lucide="stamp" class="w-3.5 h-3.5"></i><span>Watermark</span></span>
             </button>
         </div>
     </div>
-
     <div id="pmProgress" class="hidden bg-orange-50 border border-orange-200 rounded-2xl p-4 flex items-center gap-3">
         <span class="w-5 h-5 border-2 border-[#FF4D00] border-t-transparent rounded-full animate-spin flex-shrink-0"></span>
         <span id="pmProgressText" class="text-xs font-bold text-gray-800">Memproses dokumen...</span>
@@ -36,7 +45,7 @@
 
     {{-- ======================= TAB 1: MERGE PDF ======================= --}}
     <div id="pmPanel-merge" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        <div class="lg:col-span-4 bg-white rounded-2xl border border-gray-200/80 p-5 space-y-4 shadow-2xs">
+        <div class="lg:col-span-4 mac-card p-5 space-y-4">
             <label class="flex flex-col items-center justify-center gap-2 p-5 border-2 border-dashed border-rose-300 hover:border-rose-500 rounded-2xl bg-rose-50/40 hover:bg-rose-50 transition-all cursor-pointer text-center">
                 <div class="w-10 h-10 rounded-xl bg-white border border-rose-200 text-rose-600 flex items-center justify-center shadow-2xs">
                     <i data-lucide="file-plus-2" class="w-5 h-5"></i>
@@ -53,7 +62,7 @@
             </button>
         </div>
 
-        <div class="lg:col-span-8 bg-white rounded-2xl border border-gray-200/80 p-5 space-y-3 shadow-2xs min-h-[300px]">
+        <div class="lg:col-span-8 mac-card p-5 space-y-3 min-h-[300px]">
             <div class="flex items-center justify-between pb-2 border-b border-gray-100">
                 <span id="mergeCountLabel" class="text-xs font-bold text-gray-700">Daftar PDF (0 file)</span>
                 <button type="button" onclick="mergeQueue = []; renderMergeList();" class="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer">Kosongkan</button>
@@ -66,7 +75,7 @@
 
     {{-- ======================= TAB 2: SPLIT / ROTATE / DELETE ======================= --}}
     <div id="pmPanel-split" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        <div class="lg:col-span-4 bg-white rounded-2xl border border-gray-200/80 p-5 space-y-4 shadow-2xs">
+        <div class="lg:col-span-4 mac-card p-5 space-y-4">
             <label class="flex flex-col items-center justify-center gap-2 p-5 border-2 border-dashed border-purple-300 hover:border-purple-500 rounded-2xl bg-purple-50/40 hover:bg-purple-50 transition-all cursor-pointer text-center">
                 <div class="w-10 h-10 rounded-xl bg-white border border-purple-200 text-purple-600 flex items-center justify-center shadow-2xs">
                     <i data-lucide="scissors" class="w-5 h-5"></i>
@@ -99,7 +108,7 @@
             </div>
         </div>
 
-        <div class="lg:col-span-8 bg-white rounded-2xl border border-gray-200/80 p-5 space-y-3 shadow-2xs min-h-[340px]">
+        <div class="lg:col-span-8 mac-card p-5 space-y-3 min-h-[340px]">
             <div class="flex items-center justify-between pb-2 border-b border-gray-100">
                 <span id="splitInfoLabel" class="text-xs font-bold text-gray-700">Kelola Halaman PDF</span>
                 <div class="flex gap-2">
@@ -117,7 +126,7 @@
 
     {{-- ======================= TAB 3: WATERMARK PDF & GAMBAR ======================= --}}
     <div id="pmPanel-watermark" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <div class="lg:col-span-5 bg-white rounded-2xl border border-gray-200/80 p-5 space-y-4 shadow-2xs">
+        <div class="lg:col-span-5 mac-card p-5 space-y-4">
             <label class="flex flex-col items-center justify-center gap-1.5 p-4 border-2 border-dashed border-teal-300 hover:border-teal-500 rounded-2xl bg-teal-50/40 cursor-pointer text-center">
                 <i data-lucide="stamp" class="w-5 h-5 text-teal-600"></i>
                 <span class="text-xs font-extrabold text-gray-900">Pilih File PDF atau Gambar (JPG/PNG)</span>
@@ -183,7 +192,7 @@
             </button>
         </div>
 
-        <div class="lg:col-span-7 bg-white rounded-2xl border border-gray-200/80 p-5 space-y-3 shadow-2xs">
+        <div class="lg:col-span-7 mac-card p-5 space-y-3">
             <span class="block text-xs font-extrabold uppercase tracking-wider text-gray-500">Pratinjau Halaman 1</span>
             <div class="bg-slate-100 rounded-2xl border border-gray-200/80 p-4 flex items-center justify-center min-h-[380px]">
                 <canvas id="wmPreviewCanvas" class="hidden max-w-full max-h-[460px] rounded-lg shadow-md bg-white"></canvas>
@@ -405,6 +414,7 @@
             a.download = `${splitBaseName}_Terpilih.pdf`;
             a.href = u;
             a.click();
+            window.logToolActivity?.('pdf_manager', 'split_merge_pdf', { pages: chosen.length });
             setTimeout(() => URL.revokeObjectURL(u), 2000);
         } finally {
             setPmProgress(false);
@@ -435,6 +445,7 @@
             a.download = `${splitBaseName}_Terpisah.zip`;
             a.href = u;
             a.click();
+            window.logToolActivity?.('pdf_manager', 'split_zip', { pages: chosen.length });
             setTimeout(() => URL.revokeObjectURL(u), 2000);
         } finally {
             setPmProgress(false);
@@ -607,6 +618,7 @@
             a.download = wmTarget.name.replace(/\.pdf$/i, '') + '_watermark.pdf';
             a.href = u;
             a.click();
+            window.logToolActivity?.('pdf_manager', 'watermark_pdf', { pattern });
             setTimeout(() => URL.revokeObjectURL(u), 2000);
         } finally {
             setPmProgress(false);

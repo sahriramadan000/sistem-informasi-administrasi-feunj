@@ -826,7 +826,17 @@
 <script src="https://unpkg.com/lucide@latest"></script>
 <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js'></script>
 <script>
-    const calendarEvents = {!! json_encode($calendarEvents) !!};
+    const calendarEvents = @json($calendarEvents);
+
+    function escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
 
     document.addEventListener('DOMContentLoaded', function() {
         if (typeof lucide !== 'undefined') {
@@ -949,18 +959,17 @@
                         class="p-3 rounded-2xl bg-gray-50 hover:bg-orange-50/40 border border-gray-200/80 hover:border-orange-200 transition-all cursor-pointer group">
                         <div class="flex items-center justify-between mb-1.5">
                             <span class="inline-flex items-center px-2 py-0.5 rounded-md font-mono text-[11px] font-bold bg-white text-orange-700 border border-orange-200 shadow-2xs">
-                                ${ep.time_range}
+                                ${escapeHtml(ep.time_range)}
                             </span>
                             <span class="font-bold text-xs text-gray-800 truncate max-w-[150px]">
-                                ${ep.room_name}
+                                ${escapeHtml(ep.room_name)}
                             </span>
                         </div>
                         <h4 class="text-xs font-bold text-gray-900 group-hover:text-orange-600 transition-colors line-clamp-1">
-                            ${ep.event_name}
+                            ${escapeHtml(ep.event_name)}
                         </h4>
                         <div class="mt-1.5 flex items-center justify-between text-[11px] text-gray-400">
-                            <span>PJ: ${ep.requester_name}</span>
-                            <span class="text-orange-600 font-bold flex items-center gap-0.5">
+                            <span>PJ: ${escapeHtml(ep.requester_name)}</span>
                                 Detail <i data-lucide="chevron-right" class="w-3 h-3"></i>
                             </span>
                         </div>
