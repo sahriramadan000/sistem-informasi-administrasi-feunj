@@ -31,6 +31,7 @@ class User extends Authenticatable
         'can_access_certificates',
         'can_access_letter_studio',
         'can_access_interns',
+        'can_access_link_hub',
     ];
 
     /**
@@ -59,6 +60,7 @@ class User extends Authenticatable
         'can_access_certificates' => 'boolean',
         'can_access_letter_studio' => 'boolean',
         'can_access_interns' => 'boolean',
+        'can_access_link_hub' => 'boolean',
     ];
 
     /**
@@ -126,6 +128,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Cek apakah user diizinkan mengakses Modul Link Hub (Bio Link FEB UNJ)
+     */
+    public function canAccessLinkHub(): bool
+    {
+        return $this->isAdmin() || (bool) $this->can_access_link_hub;
+    }
+
+    /**
      * Cek apakah user punya akses ke lebih dari 1 modul (Modul Tools selalu tersedia untuk semua user)
      */
     public function hasMultipleModules(): bool
@@ -136,6 +146,7 @@ class User extends Authenticatable
         if ($this->can_access_legalizations) $count++;
         if ($this->can_access_room_reservations) $count++;
         if ($this->can_access_interns) $count++;
+        if ($this->can_access_link_hub) $count++;
         if ($this->isAdmin()) $count++;
 
         return $count >= 2;

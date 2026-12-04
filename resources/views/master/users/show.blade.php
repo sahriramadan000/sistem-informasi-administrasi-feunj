@@ -138,6 +138,7 @@
                         ['label' => 'Legalisir', 'allowed' => $user->can_access_legalizations || $user->isAdmin(), 'icon' => 'stamp'],
                         ['label' => 'Peminjaman Ruang', 'allowed' => $user->can_access_room_reservations || $user->isAdmin(), 'icon' => 'calendar'],
                         ['label' => 'Absensi Anak Magang', 'allowed' => $user->canAccessInterns(), 'icon' => 'users'],
+                        ['label' => 'Link Hub (Bio Link)', 'allowed' => $user->canAccessLinkHub(), 'icon' => 'link-2'],
                         ['label' => 'Studio Sertifikat', 'allowed' => $user->canAccessCertificateStudio(), 'icon' => 'award'],
                     ];
                 @endphp

@@ -87,6 +87,7 @@ class UserController extends Controller
             'can_access_certificates' => 'boolean',
             'can_access_letter_studio' => 'boolean',
             'can_access_interns' => 'boolean',
+            'can_access_link_hub' => 'boolean',
         ]);
 
         try {
@@ -99,6 +100,7 @@ class UserController extends Controller
             $validated['can_access_certificates'] = $request->has('can_access_certificates');
             $validated['can_access_letter_studio'] = $request->has('can_access_letter_studio');
             $validated['can_access_interns'] = $request->has('can_access_interns');
+            $validated['can_access_link_hub'] = $request->has('can_access_link_hub');
             $validated['password'] = Hash::make($validated['password']);
 
             // Simpan data menggunakan transaction
@@ -178,6 +180,7 @@ class UserController extends Controller
             'can_access_certificates' => 'boolean',
             'can_access_letter_studio' => 'boolean',
             'can_access_interns' => 'boolean',
+            'can_access_link_hub' => 'boolean',
         ]);
 
         try {
@@ -190,6 +193,7 @@ class UserController extends Controller
             $validated['can_access_certificates'] = $request->has('can_access_certificates');
             $validated['can_access_letter_studio'] = $request->has('can_access_letter_studio');
             $validated['can_access_interns'] = $request->has('can_access_interns');
+            $validated['can_access_link_hub'] = $request->has('can_access_link_hub');
             // Hanya update password jika diisi
             if (!empty($validated['password'])) {
                 $validated['password'] = Hash::make($validated['password']);

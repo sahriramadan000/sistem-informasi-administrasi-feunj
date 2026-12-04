@@ -27,6 +27,8 @@
                                 Tools Administrasi
                             @elseif(request()->routeIs('interns.*'))
                                 Absensi Magang
+                            @elseif(request()->routeIs('link-hub.*'))
+                                Link Hub
                             @else
                                 Persuratan &amp; Arsip
                             @endif
@@ -112,6 +114,18 @@
                         Absensi Magang
                     </span>
                     @if(request()->routeIs('interns.*'))
+                        <i data-lucide="check" style="width: 14px; height: 14px; color: #ea580c;"></i>
+                    @endif
+                </a>
+            @endif
+            @if(auth()->user()->canAccessLinkHub())
+                <a href="{{ route('link-hub.index') }}"
+                    class="flex items-center justify-between px-2.5 py-2 text-xs font-semibold rounded-xl transition-colors {{ request()->routeIs('link-hub.*') ? 'bg-orange-50 text-orange-600 font-bold' : 'text-gray-700 hover:bg-gray-100' }}">
+                    <span class="flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full {{ request()->routeIs('link-hub.*') ? 'bg-orange-500' : 'bg-gray-300' }}"></span>
+                        Link Hub (Bio Link)
+                    </span>
+                    @if(request()->routeIs('link-hub.*'))
                         <i data-lucide="check" style="width: 14px; height: 14px; color: #ea580c;"></i>
                     @endif
                 </a>
@@ -423,6 +437,39 @@
             </a>
         </div>
 
+    @elseif(request()->routeIs('link-hub.*'))
+        {{-- ========================================== --}}
+        {{-- NAVIGASI MODUL LINK HUB (BIO LINK) --}}
+        {{-- ========================================== --}}
+        <div class="ios-nav-section">
+            <div class="ios-section-title sidebar-hide-on-collapsed">Link Hub Bio Link</div>
+            <a href="{{ route('link-hub.index') }}" class="ios-nav-item {{ request()->routeIs('link-hub.index', 'link-hub.edit', 'link-hub.analytics') ? 'active' : '' }}" title="Daftar Halaman Bio Link">
+                <span class="ios-item-label">
+                    <i data-lucide="link-2" class="ios-menu-icon"></i>
+                    <span class="truncate sidebar-hide-on-collapsed">Daftar Halaman</span>
+                </span>
+                <i data-lucide="chevron-right" class="ios-right-chevron sidebar-hide-on-collapsed"></i>
+            </a>
+            <a href="{{ route('link-hub.create') }}" class="ios-nav-item {{ request()->routeIs('link-hub.create') ? 'active' : '' }}" title="Buat Halaman Baru">
+                <span class="ios-item-label">
+                    <i data-lucide="plus-circle" class="ios-menu-icon"></i>
+                    <span class="truncate sidebar-hide-on-collapsed">Buat Halaman Baru</span>
+                </span>
+                <i data-lucide="chevron-right" class="ios-right-chevron sidebar-hide-on-collapsed"></i>
+            </a>
+        </div>
+
+        <div class="ios-nav-section pt-2">
+            <div class="ios-section-title sidebar-hide-on-collapsed">Integrasi Cepat</div>
+            <a href="{{ route('tools.qr-barcode') }}" class="ios-nav-item" title="Buat Poster QR Code">
+                <span class="ios-item-label">
+                    <i data-lucide="qr-code" class="ios-menu-icon"></i>
+                    <span class="truncate sidebar-hide-on-collapsed">QR &amp; Barcode Studio</span>
+                </span>
+                <i data-lucide="external-link" class="ios-right-chevron sidebar-hide-on-collapsed"></i>
+            </a>
+        </div>
+
     @elseif(request()->routeIs('archives.*') || (request()->routeIs('letter-archives.*') && ($isReadOnlyPortal ?? false)))
         {{-- ========================================== --}}
         {{-- NAVIGASI MODUL ARSIP DIGITAL (PORTAL READ-ONLY) --}}
@@ -581,6 +628,17 @@
                     <span class="ios-item-label">
                         <span class="ios-pinned-badge" style="background-color: #fff7ed; color: #ea580c; border: 1px solid #fed7aa;">M</span>
                         <span class="truncate font-medium" style="font-size: 13px;">Absensi Magang</span>
+                    </span>
+                    <i data-lucide="pin" class="ios-pin-icon sidebar-hide-on-collapsed"></i>
+                </a>
+            @endif
+
+            {{-- Modul Link Hub --}}
+            @if(!request()->routeIs('link-hub.*') && auth()->user()->canAccessLinkHub())
+                <a href="{{ route('link-hub.index') }}" class="ios-nav-item group" title="Buka Link Hub (Bio Link)">
+                    <span class="ios-item-label">
+                        <span class="ios-pinned-badge" style="background-color: #fef3c7; color: #b45309; border: 1px solid #fde68a;">H</span>
+                        <span class="truncate font-medium" style="font-size: 13px;">Link Hub</span>
                     </span>
                     <i data-lucide="pin" class="ios-pin-icon sidebar-hide-on-collapsed"></i>
                 </a>

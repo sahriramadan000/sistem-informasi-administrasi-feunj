@@ -27,6 +27,8 @@ use App\Http\Controllers\RoomReservationController;
 use App\Http\Controllers\LetterArchiveController;
 use App\Http\Controllers\ToolsController;
 use App\Http\Controllers\InternController;
+use App\Http\Controllers\LinkHubController;
+use App\Http\Controllers\PublicLinkHubController;
 
 /*
 |--------------------------------------------------------------------------
@@ -151,6 +153,38 @@ Route::prefix('interns')->name('interns.')->middleware(['auth'])->group(function
     Route::get('/attendance-preview', [InternController::class, 'attendancePreview'])->name('attendance-preview');
     Route::post('/log-export', [InternController::class, 'logExport'])->name('log-export')->middleware('throttle:60,1');
 });
+
+// Modul Link Hub — Pengelola (Izin per-user: can_access_link_hub atau Admin)
+Route::prefix('link-hub')->name('link-hub.')->middleware(['auth'])->group(function () {
+    Route::get('/', [LinkHubController::class, 'index'])->name('index');
+    Route::get('/create', [LinkHubController::class, 'create'])->name('create');
+    Route::post('/', [LinkHubController::class, 'store'])->name('store');
+    Route::get('/{linkPage}/edit', [LinkHubController::class, 'edit'])->name('edit');
+    Route::put('/{linkPage}', [LinkHubController::class, 'update'])->name('update');
+    Route::post('/{linkPage}/duplicate', [LinkHubController::class, 'duplicate'])->name('duplicate');
+    Route::delete('/{linkPage}', [LinkHubController::class, 'destroy'])->name('destroy');
+    Route::get('/{linkPage}/analytics', [LinkHubController::class, 'analytics'])->name('analytics');
+    Route::get('/{linkPage}/analytics/export', [LinkHubController::class, 'exportAnalytics'])->name('analytics.export');
+
+    Route::post('/{linkPage}/items', [LinkHubController::class, 'storeItem'])->name('items.store');
+    Route::put('/{linkPage}/items/{linkItem}', [LinkHubController::class, 'updateItem'])->name('items.update');
+    Route::post('/{linkPage}/items/{linkItem}/toggle', [LinkHubController::class, 'toggleItem'])->name('items.toggle');
+    Route::delete('/{linkPage}/items/{linkItem}', [LinkHubController::class, 'destroyItem'])->name('items.destroy');
+    Route::post('/{linkPage}/items/reorder', [LinkHubController::class, 'reorderItems'])->name('items.reorder');
+});
+
+// Halaman Publik Link Hub (Tanpa Login)
+Route::get('/l/{slug}', [PublicLinkHubController::class, 'show'])
+    ->where('slug', '[a-z0-9-]+')
+    ->name('link-hub.public.show');
+Route::post('/l/{slug}/unlock', [PublicLinkHubController::class, 'unlock'])
+    ->where('slug', '[a-z0-9-]+')
+    ->middleware('throttle:10,1')
+    ->name('link-hub.public.unlock');
+Route::get('/l/{slug}/go/{linkItem}', [PublicLinkHubController::class, 'redirectItem'])
+    ->where('slug', '[a-z0-9-]+')
+    ->middleware('throttle:60,1')
+    ->name('link-hub.public.go');
 
 // Profile Routes (All authenticated users)
 Route::middleware('auth')->group(function () {

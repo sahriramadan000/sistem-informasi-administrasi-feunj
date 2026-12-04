@@ -838,6 +838,8 @@
                                     $modName = 'Ruangan';
                                 } elseif (request()->routeIs('tools.*')) {
                                     $modName = 'Tools';
+                                } elseif (request()->routeIs('link-hub.*')) {
+                                    $modName = 'Link Hub';
                                 } elseif (request()->routeIs('admin.*', 'master.users.*')) {
                                     $modName = 'Pengaturan';
                                 }
