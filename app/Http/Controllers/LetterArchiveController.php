@@ -78,11 +78,14 @@ class LetterArchiveController extends Controller
             $viewMode = 'grid';
         }
 
-        // Base Query (Hanya menampilkan jenis surat yang memerlukan pengarsipan Google Drive)
+        $currentUser = auth()->user();
+
+        // Base Query (Hanya menampilkan jenis surat yang memerlukan pengarsipan Google Drive & sesuai klasifikasi keamanan)
         $query = Letter::with(['signatory', 'classification', 'letterType', 'creator', 'archivedBy'])
             ->where('letters.status', 'final')
             ->active()
-            ->archivable();
+            ->archivable()
+            ->visibleTo($currentUser);
 
         // Filter Status Arsip
         if ($archiveStatus === 'archived') {
@@ -150,8 +153,8 @@ class LetterArchiveController extends Controller
             ->orderBy('running_number', 'desc')
             ->paginate($perPage);
 
-        // Statistik Keseluruhan (Hanya jenis surat yang wajib/bisa diarsip)
-        $baseStats = Letter::where('letters.status', 'final')->active()->archivable();
+        // Statistik Keseluruhan (Hanya jenis surat yang wajib/bisa diarsip & sesuai izin)
+        $baseStats = Letter::where('letters.status', 'final')->active()->archivable()->visibleTo($currentUser);
         $totalAllLetters = (clone $baseStats)->count();
         $totalArchivedLetters = (clone $baseStats)->archived()->count();
         $totalUnarchivedLetters = (clone $baseStats)->unarchived()->count();
@@ -165,7 +168,7 @@ class LetterArchiveController extends Controller
         $activeClassification = $currentClassificationId ? ClassificationLetter::find($currentClassificationId) : null;
 
         // Base query untuk menghitung jumlah berkas per folder
-        $subfolderBase = Letter::where('letters.status', 'final')->active()->archivable();
+        $subfolderBase = Letter::where('letters.status', 'final')->active()->archivable()->visibleTo($currentUser);
         if ($archiveStatus === 'archived') {
             $subfolderBase->archived();
         } elseif ($archiveStatus === 'unarchived') {
@@ -203,20 +206,22 @@ class LetterArchiveController extends Controller
 
             $explorerFolders = LetterType::active()
                 ->requiresDriveArchive()
-                ->whereHas('letters', function ($q) use ($currentYear, $archiveStatus) {
+                ->whereHas('letters', function ($q) use ($currentYear, $archiveStatus, $currentUser) {
                     $q->where('letters.year', $currentYear)
                         ->where('letters.status', 'final')
-                        ->active();
+                        ->active()
+                        ->visibleTo($currentUser);
                     if ($archiveStatus === 'archived') {
                         $q->archived();
                     } elseif ($archiveStatus === 'unarchived') {
                         $q->unarchived();
                     }
                 })
-                ->withCount(['letters as total' => function ($q) use ($currentYear, $archiveStatus) {
+                ->withCount(['letters as total' => function ($q) use ($currentYear, $archiveStatus, $currentUser) {
                     $q->where('letters.year', $currentYear)
                         ->where('letters.status', 'final')
-                        ->active();
+                        ->active()
+                        ->visibleTo($currentUser);
                     if ($archiveStatus === 'archived') {
                         $q->archived();
                     } elseif ($archiveStatus === 'unarchived') {
@@ -261,6 +266,7 @@ class LetterArchiveController extends Controller
         $availableYears = Letter::where('letters.status', 'final')
             ->active()
             ->archivable()
+            ->visibleTo($currentUser)
             ->select('letters.year')
             ->distinct()
             ->orderBy('year', 'desc')

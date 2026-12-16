@@ -245,7 +245,15 @@
                                 </div>
                                 <div class="min-w-0 flex-1">
                                     <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-0.5">Klasifikasi Keamanan</p>
-                                    <p class="text-sm font-bold text-gray-900">{{ $letter->security_classification }} - {{ $securityLabels[$letter->security_classification] ?? 'Biasa' }}</p>
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <p class="text-sm font-bold text-gray-900">{{ $letter->security_classification }} - {{ $securityLabels[$letter->security_classification] ?? 'Biasa' }}</p>
+                                        @if ($letter->isConfidential())
+                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-rose-50 text-rose-700 border border-rose-200/80" title="Hanya dapat diakses oleh Pembuat Surat dan Admin">
+                                                <i data-lucide="lock" class="w-3 h-3"></i>
+                                                <span>Akses Terbatas</span>
+                                            </span>
+                                        @endif
+                                    </div>
                                 </div>
                             </div>
 

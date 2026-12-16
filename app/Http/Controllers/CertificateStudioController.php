@@ -37,6 +37,10 @@ class CertificateStudioController extends Controller
      */
     public function show(Letter $letter, Request $request)
     {
+        if (!$letter->canBeAccessedBy(auth()->user())) {
+            abort(403, 'Anda tidak memiliki izin untuk mengakses surat berklasifikasi Rahasia/Sangat Rahasia ini.');
+        }
+
         $letter->load(['letterType', 'letterPurpose', 'signatory', 'classification', 'creator']);
 
         $user = auth()->user();
@@ -357,6 +361,13 @@ class CertificateStudioController extends Controller
      */
     public function logExport(Request $request, Letter $letter)
     {
+        if (!$letter->canBeAccessedBy(auth()->user())) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak memiliki izin untuk mengakses surat berklasifikasi Rahasia/Sangat Rahasia ini.',
+            ], 403);
+        }
+
         $validated = $request->validate([
             'format' => 'required|in:pdf,png,jpg,pdf_batch,zip_pdf,zip_png,zip_jpg',
             'page_count' => 'nullable|integer|min:1|max:500',

@@ -13,6 +13,8 @@ class Letter extends Model
 {
     use HasFactory;
 
+    public const CONFIDENTIAL_CLASSIFICATIONS = ['R', 'SR'];
+
     /**
      * The attributes that are mass assignable.
      *
@@ -331,5 +333,52 @@ class Letter extends Model
     public function getRequiresDriveArchiveAttribute(): bool
     {
         return (bool) ($this->letterType?->requires_drive_archive ?? false);
+    }
+
+    /**
+     * Cek apakah surat berklasifikasi Rahasia (R) atau Sangat Rahasia (SR).
+     */
+    public function isConfidential(): bool
+    {
+        return in_array($this->security_classification, self::CONFIDENTIAL_CLASSIFICATIONS, true);
+    }
+
+    /**
+     * Cek apakah user berhak melihat / mengakses surat ini.
+     * Surat R/SR hanya boleh diakses Admin atau pembuat surat (created_by).
+     */
+    public function canBeAccessedBy(?User $user): bool
+    {
+        if (!$this->isConfidential()) {
+            return true;
+        }
+
+        if (!$user) {
+            return false;
+        }
+
+        return $user->isAdmin() || (int) $this->created_by === (int) $user->id;
+    }
+
+    /**
+     * Local scope untuk membatasi daftar surat R/SR hanya ke Admin atau pembuat surat.
+     * Sengaja dibuat local scope agar penomoran otomatis (running_number) tetap global.
+     */
+    public function scopeVisibleTo($query, ?User $user)
+    {
+        if ($user && $user->isAdmin()) {
+            return $query;
+        }
+
+        $table = $this->getTable();
+
+        return $query->where(function ($q) use ($table, $user) {
+            $q->whereNull("{$table}.security_classification")
+                ->orWhereNotIn("{$table}.security_classification", self::CONFIDENTIAL_CLASSIFICATIONS);
+
+            if ($user) {
+                $q->orWhere("{$table}.created_by", $user->id);
+            }
+        });
     }
 }

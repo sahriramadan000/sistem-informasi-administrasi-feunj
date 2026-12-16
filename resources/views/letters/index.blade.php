@@ -408,6 +408,16 @@
                                             <p class="text-[11px] text-gray-400 font-mono mt-0.5">{{ $letter->classification->code }} - {{ $letter->classification->name }}</p>
                                         @endif
 
+                                        @if ($letter->isConfidential())
+                                            <div class="flex items-center gap-1.5 mt-1">
+                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200/80"
+                                                    title="Surat ini hanya tampil untuk Pembuat Surat dan Admin">
+                                                    <i data-lucide="lock" class="w-3 h-3"></i>
+                                                    <span>{{ $letter->security_classification === 'SR' ? 'Sangat Rahasia (Privat)' : 'Rahasia (Privat)' }}</span>
+                                                </span>
+                                            </div>
+                                        @endif
+
                                         {{-- Indikator Arsip Google Drive (Hanya jenis surat yang wajib arsip Drive, misal MOU & IA) --}}
                                         @if ($letter->requires_drive_archive)
                                             <div class="flex items-center gap-1.5 mt-1.5">

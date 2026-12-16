@@ -260,6 +260,10 @@
                                         {{ $message }}
                                     </p>
                                 @enderror
+                                <div id="securityPrivacyHint" class="{{ in_array(old('security_classification', $letter->security_classification), ['R', 'SR'], true) ? '' : 'hidden' }} mt-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200/90 text-[11px] text-amber-900 flex items-start gap-2">
+                                    <i data-lucide="lock" class="w-3.5 h-3.5 text-amber-700 flex-shrink-0 mt-0.5"></i>
+                                    <span><strong>Akses Terbatas:</strong> Surat Rahasia / Sangat Rahasia hanya dapat dilihat oleh Anda (pembuat) dan Admin. Nomor urut surat tetap berjalan normal.</span>
+                                </div>
                             </div>
 
                             {{-- Sasaran Surat (Editable) --}}
@@ -761,6 +765,11 @@
 
                 const simYr = document.getElementById('edit_token_year');
                 if (simYr) simYr.textContent = year;
+
+                const privacyHint = document.getElementById('securityPrivacyHint');
+                if (privacyHint) {
+                    privacyHint.classList.toggle('hidden', sec !== 'R' && sec !== 'SR');
+                }
             }
 
             $(document).ready(function() {

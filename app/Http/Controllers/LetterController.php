@@ -16,6 +16,7 @@ use App\Exceptions\GoogleDriveException;
 use App\Services\AuditLogService;
 use App\Services\ErrorTrackingService;
 use App\Services\GoogleDriveService;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -57,10 +58,11 @@ class LetterController extends Controller
     public function index(Request $request)
     {
         try {
-            // Query dasar dengan relasi - hanya surat aktif dan status final
+            // Query dasar dengan relasi - hanya surat aktif, status final, dan sesuai izin klasifikasi keamanan
             $query = Letter::with(['signatory', 'classification', 'letterType', 'creator', 'viewedByUsers'])
                 ->where('status', 'final')
-                ->active();
+                ->active()
+                ->visibleTo(auth()->user());
 
             // Filter berdasarkan parameter request
             if ($request->filled('date_range')) {
@@ -410,6 +412,8 @@ class LetterController extends Controller
      */
     public function show(Letter $letter)
     {
+        $this->authorizeLetterAccess($letter);
+
         // Load relasi
         $letter->load(['signatory', 'classification', 'letterType', 'letterPurpose', 'creator']);
 
@@ -432,6 +436,8 @@ class LetterController extends Controller
      */
     public function edit(Letter $letter)
     {
+        $this->authorizeLetterAccess($letter);
+
         // Data untuk dropdown
         $signatories = Signatory::active()->orderBy('name')->get();
         $classifications = ClassificationLetter::active()->orderBy('name')->get();
@@ -458,6 +464,8 @@ class LetterController extends Controller
      */
     public function update(Request $request, Letter $letter)
     {
+        $this->authorizeLetterAccess($letter, $request);
+
         try {
             // Cek apakah jenis surat memerlukan keperluan
             $letterType = $letter->letterType;
@@ -582,6 +590,8 @@ class LetterController extends Controller
      */
     public function destroy(Letter $letter)
     {
+        $this->authorizeLetterAccess($letter);
+
         try {
             // Soft delete dengan set is_active = false
             DB::transaction(function () use ($letter) {
@@ -625,6 +635,8 @@ class LetterController extends Controller
      */
     public function updateArchiveLink(Request $request, Letter $letter)
     {
+        $this->authorizeLetterAccess($letter, $request);
+
         try {
             $maxKb = max(1024, (int) config('services.google_drive.max_file_size_mb', 20) * 1024);
 
@@ -772,5 +784,26 @@ class LetterController extends Controller
 
             return back()->withErrors(['error' => $friendlyMessage]);
         }
+    }
+
+    /**
+     * Pastikan user berhak mengakses surat R/SR (hanya Admin atau pembuat surat).
+     */
+    protected function authorizeLetterAccess(Letter $letter, ?Request $request = null): void
+    {
+        if ($letter->canBeAccessedBy(auth()->user())) {
+            return;
+        }
+
+        $message = 'Anda tidak memiliki izin untuk mengakses surat berklasifikasi Rahasia/Sangat Rahasia ini.';
+
+        if ($request && ($request->wantsJson() || $request->ajax())) {
+            throw new HttpResponseException(response()->json([
+                'success' => false,
+                'message' => $message,
+            ], 403));
+        }
+
+        abort(403, $message);
     }
 }
