@@ -292,7 +292,7 @@ class RoomReservationController extends Controller
             $creatorName = $conflict->creator ? $conflict->creator->name : 'Seseorang';
             $startTime = \Carbon\Carbon::parse($conflict->start_time)->format('H:i');
             $endTime = \Carbon\Carbon::parse($conflict->end_time)->format('H:i');
-            return back()->withInput()->withErrors(['conflict' => "Ruangan sudah dibooking oleh <strong>{$creatorName}</strong> dari jam <strong>{$startTime}</strong> sampai <strong>{$endTime}</strong>."]);
+            return back()->withInput()->withErrors(['conflict' => "Ruangan sudah dibooking oleh {$creatorName} dari jam {$startTime} sampai {$endTime}."]);
         }
 
         $validated['created_by'] = auth()->id();
@@ -359,7 +359,7 @@ class RoomReservationController extends Controller
             $creatorName = $conflict->creator ? $conflict->creator->name : 'Seseorang';
             $startTime = \Carbon\Carbon::parse($conflict->start_time)->format('H:i');
             $endTime = \Carbon\Carbon::parse($conflict->end_time)->format('H:i');
-            return back()->withInput()->withErrors(['conflict' => "Ruangan sudah dibooking oleh <strong>{$creatorName}</strong> dari jam <strong>{$startTime}</strong> sampai <strong>{$endTime}</strong>."]);
+            return back()->withInput()->withErrors(['conflict' => "Ruangan sudah dibooking oleh {$creatorName} dari jam {$startTime} sampai {$endTime}."]);
         }
 
         $roomReservation->update($validated);

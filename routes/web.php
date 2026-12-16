@@ -212,16 +212,3 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::post('gdrive/test', [GoogleDriveSettingController::class, 'testConnection'])->name('gdrive.test');
     Route::post('gdrive/disconnect', [GoogleDriveSettingController::class, 'disconnect'])->name('gdrive.disconnect');
 });
-
-// Debug route untuk testing badge
-Route::get('/debug-badge', function () {
-    $letters = \App\Models\Letter::with(['creator', 'viewedByUsers'])
-        ->active()
-        ->orderBy('created_at', 'desc')
-        ->limit(5)
-        ->get();
-    
-    $currentUser = auth()->user();
-    
-    return view('debug-badge', compact('letters', 'currentUser'));
-})->middleware('auth')->name('debug.badge');

@@ -6,25 +6,32 @@ use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Middleware untuk memeriksa role user
  */
 class RoleMiddleware
 {
+    private const UNAUTHORIZED_MESSAGE = 'Anda tidak memiliki akses ke halaman tersebut.';
+    private const ERROR_MESSAGE = 'Terjadi kesalahan saat memeriksa hak akses.';
+
     /**
      * Handle an incoming request.
      *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \Closure(\Illuminate\Http\Request): (\Illuminate\Http\Response|\Illuminate\Http\RedirectResponse)  $next
-     * @param  string  ...$roles
-     * @return \Illuminate\Http\Response|\Illuminate\Http\RedirectResponse
+     * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
      */
-    public function handle(Request $request, Closure $next, string ...$roles)
+    public function handle(Request $request, Closure $next, string ...$roles): Response
     {
         try {
             // Cek apakah user sudah login
             if (!Auth::check()) {
+                if ($request->expectsJson() || $request->ajax()) {
+                    return response()->json([
+                        'message' => 'Silakan login terlebih dahulu.',
+                    ], Response::HTTP_UNAUTHORIZED);
+                }
+
                 return redirect()->route('login');
             }
 
@@ -41,30 +48,41 @@ class RoleMiddleware
             $userRole = Auth::user()->role;
 
             // Cek apakah role user ada dalam daftar yang diizinkan
-            if (!in_array($userRole, $allowedRoles)) {
+            if (!in_array($userRole, $allowedRoles, true)) {
                 Log::warning('Unauthorized access attempt', [
                     'user_id'        => Auth::id(),
                     'user_role'      => $userRole,
                     'required_roles' => $allowedRoles,
-                    'route'          => $request->route()->getName(),
-                    'ip'             => $request->ip()
+                    'route'          => $request->route()?->getName(),
+                    'ip'             => $request->ip(),
                 ]);
 
-                return redirect()->route('dashboard')
-                    ->with('error', 'Anda tidak memiliki akses ke halaman tersebut.');
+                if ($request->expectsJson() || $request->ajax()) {
+                    return response()->json([
+                        'message' => self::UNAUTHORIZED_MESSAGE,
+                    ], Response::HTTP_FORBIDDEN);
+                }
+
+                return redirect()->route('switcher')
+                    ->with('error', self::UNAUTHORIZED_MESSAGE);
             }
 
             return $next($request);
-
         } catch (\Throwable $e) {
             Log::error('Role middleware error', [
                 'error'   => $e->getMessage(),
                 'trace'   => $e->getTraceAsString(),
-                'user_id' => Auth::id() ?? null
+                'user_id' => Auth::id() ?? null,
             ]);
 
-            return redirect()->route('dashboard')
-                ->with('error', 'Terjadi kesalahan saat memeriksa hak akses.');
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'message' => self::ERROR_MESSAGE,
+                ], Response::HTTP_INTERNAL_SERVER_ERROR);
+            }
+
+            return redirect()->route('switcher')
+                ->with('error', self::ERROR_MESSAGE);
         }
     }
 }

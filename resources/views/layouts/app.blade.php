@@ -991,7 +991,7 @@
                                             <h3 class="text-sm font-medium text-red-800">Terjadi kesalahan:</h3>
                                             <ul class="mt-2 list-disc list-inside text-sm text-red-700">
                                                 @foreach ($errors->all() as $error)
-                                                    <li>{!! $error !!}</li>
+                                                    <li>{{ $error }}</li>
                                                 @endforeach
                                             </ul>
                                         </div>
