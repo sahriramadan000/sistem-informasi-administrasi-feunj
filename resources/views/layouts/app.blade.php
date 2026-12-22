@@ -840,6 +840,8 @@
                                     $modName = 'Tools';
                                 } elseif (request()->routeIs('link-hub.*')) {
                                     $modName = 'Link Hub';
+                                } elseif (request()->routeIs('graduation.*')) {
+                                    $modName = 'Wisuda & Ijazah';
                                 } elseif (request()->routeIs('admin.*', 'master.users.*')) {
                                     $modName = 'Pengaturan';
                                 }
@@ -963,20 +965,26 @@
                     {{-- Flash Messages --}}
                     @if (!View::hasSection('disable_layout_alerts'))
                         @if (session('success'))
-                            <div class="mx-4 mt-4 sm:mx-6 lg:mx-8 sm:mt-6 lg:mt-8">
+                            <div data-flash-wrapper class="mx-4 mt-4 sm:mx-6 lg:mx-8 sm:mt-6 lg:mt-8">
                                 <x-alert type="success" message="{{ session('success') }}" />
                             </div>
                         @endif
 
                         @if (session('error'))
-                            <div class="mx-4 mt-4 sm:mx-6 lg:mx-8 sm:mt-6 lg:mt-8">
+                            <div data-flash-wrapper class="mx-4 mt-4 sm:mx-6 lg:mx-8 sm:mt-6 lg:mt-8">
                                 <x-alert type="error" message="{{ session('error') }}" :errorId="session('last_error_id')" />
                             </div>
                         @endif
 
                         @if (session('warning'))
-                            <div class="mx-4 mt-4 sm:mx-6 lg:mx-8 sm:mt-6 lg:mt-8">
+                            <div data-flash-wrapper class="mx-4 mt-4 sm:mx-6 lg:mx-8 sm:mt-6 lg:mt-8">
                                 <x-alert type="warning" message="{{ session('warning') }}" />
+                            </div>
+                        @endif
+
+                        @if (session('info'))
+                            <div data-flash-wrapper class="mx-4 mt-4 sm:mx-6 lg:mx-8 sm:mt-6 lg:mt-8">
+                                <x-alert type="info" message="{{ session('info') }}" />
                             </div>
                         @endif
 

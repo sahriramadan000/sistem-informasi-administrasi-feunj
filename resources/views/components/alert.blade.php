@@ -51,12 +51,8 @@
     ];
 @endphp
 
-<div class="rounded-lg {{ $bgColors[$type] ?? $bgColors['info'] }} p-4 border {{ $borderColors[$type] ?? $borderColors['info'] }}" 
-     role="alert" 
-     x-data="{ visible: true }" 
-     x-show="visible"
-     @click.away="visible = false"
-     wire:key="alert-{{ $errorId ?? time() }}">
+<div class="rounded-lg {{ $bgColors[$type] ?? $bgColors['info'] }} p-4 border {{ $borderColors[$type] ?? $borderColors['info'] }} transition-opacity duration-150"
+     role="alert">
     
     <div class="flex gap-3">
         {{-- Icon --}}
@@ -76,17 +72,10 @@
                     <div class="bg-{{ $type }}-100 px-2 py-1 rounded text-xs font-mono {{ $textColors[$type] ?? $textColors['info'] }}">
                         Error ID: {{ $errorId }}
                     </div>
-                    <button 
+                    <button
                         type="button"
-                        @click="
-                            navigator.clipboard.writeText('{{ $errorId }}').then(() => {
-                                const btn = $el;
-                                const originalText = btn.textContent;
-                                btn.textContent = 'Copied!';
-                                setTimeout(() => { btn.textContent = originalText; }, 2000);
-                            });
-                        "
-                        class="text-xs {{ $buttonTextColors[$type] ?? $buttonTextColors['info'] }} hover:underline flex items-center gap-1">
+                        onclick="(function(btn){ navigator.clipboard.writeText(@js($errorId)).then(function(){ const s=btn.querySelector('span'); if(s){ const orig=s.textContent; s.textContent='Copied!'; setTimeout(function(){ s.textContent=orig; }, 2000); } }); })(this)"
+                        class="text-xs {{ $buttonTextColors[$type] ?? $buttonTextColors['info'] }} hover:underline flex items-center gap-1 cursor-pointer">
                         <i data-lucide="copy" class="h-3 w-3"></i>
                         <span>Copy ID</span>
                     </button>
@@ -104,10 +93,11 @@
         {{-- Close Button (if dismissible) --}}
         @if ($dismissible)
             <div class="flex-shrink-0">
-                <button 
-                    type="button" 
-                    @click="visible = false"
-                    class="inline-flex rounded-md p-1.5 {{ $buttonTextColors[$type] ?? $buttonTextColors['info'] }} {{ $hoverBgColors[$type] ?? $hoverBgColors['info'] }} focus:outline-none">
+                <button
+                    type="button"
+                    aria-label="Tutup notifikasi"
+                    onclick="(function(btn){ const alertEl = btn.closest('[role=alert]'); if (!alertEl) return; const wrapper = alertEl.parentElement; alertEl.remove(); if (wrapper && wrapper.hasAttribute('data-flash-wrapper') && wrapper.children.length === 0) wrapper.remove(); })(this)"
+                    class="inline-flex rounded-md p-1.5 {{ $buttonTextColors[$type] ?? $buttonTextColors['info'] }} {{ $hoverBgColors[$type] ?? $hoverBgColors['info'] }} focus:outline-none cursor-pointer">
                     <i data-lucide="x" class="h-5 w-5"></i>
                 </button>
             </div>

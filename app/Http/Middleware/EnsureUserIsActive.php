@@ -24,7 +24,7 @@ class EnsureUserIsActive
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $user = Auth::user();
+        $user = Auth::guard('web')->user();
 
         if ($user && !$user->is_active) {
             Log::warning('Deactivated user session terminated', [
@@ -33,7 +33,7 @@ class EnsureUserIsActive
                 'ip'      => $request->ip(),
             ]);
 
-            Auth::logout();
+            Auth::guard('web')->logout();
 
             if ($request->hasSession()) {
                 $request->session()->invalidate();

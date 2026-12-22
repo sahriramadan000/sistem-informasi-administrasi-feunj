@@ -29,6 +29,8 @@
                                 Absensi Magang
                             @elseif(request()->routeIs('link-hub.*'))
                                 Link Hub
+                            @elseif(request()->routeIs('graduation.*'))
+                                Wisuda &amp; Ijazah
                             @else
                                 Persuratan &amp; Arsip
                             @endif
@@ -126,6 +128,18 @@
                         Link Hub (Bio Link)
                     </span>
                     @if(request()->routeIs('link-hub.*'))
+                        <i data-lucide="check" style="width: 14px; height: 14px; color: #ea580c;"></i>
+                    @endif
+                </a>
+            @endif
+            @if(auth()->user()->canAccessGraduation())
+                <a href="{{ route('graduation.dashboard') }}"
+                    class="flex items-center justify-between px-2.5 py-2 text-xs font-semibold rounded-xl transition-colors {{ request()->routeIs('graduation.*') ? 'bg-orange-50 text-orange-600 font-bold' : 'text-gray-700 hover:bg-gray-100' }}">
+                    <span class="flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full {{ request()->routeIs('graduation.*') ? 'bg-orange-500' : 'bg-gray-300' }}"></span>
+                        Wisuda &amp; Ijazah
+                    </span>
+                    @if(request()->routeIs('graduation.*'))
                         <i data-lucide="check" style="width: 14px; height: 14px; color: #ea580c;"></i>
                     @endif
                 </a>
@@ -468,6 +482,69 @@
                 </span>
                 <i data-lucide="external-link" class="ios-right-chevron sidebar-hide-on-collapsed"></i>
             </a>
+        </div>
+
+    @elseif(request()->routeIs('graduation.*'))
+        {{-- ========================================== --}}
+        {{-- NAVIGASI MODUL WISUDA & PENGAMBILAN IJAZAH --}}
+        {{-- ========================================== --}}
+        <div class="ios-nav-section">
+            <div class="ios-section-title sidebar-hide-on-collapsed">Pemberkasan Lulusan</div>
+            <a href="{{ route('graduation.dashboard') }}" class="ios-nav-item {{ request()->routeIs('graduation.dashboard') ? 'active' : '' }}" title="Dashboard Wisuda & Ijazah">
+                <span class="ios-item-label">
+                    <i data-lucide="graduation-cap" class="ios-menu-icon"></i>
+                    <span class="truncate sidebar-hide-on-collapsed">Dashboard</span>
+                </span>
+                <i data-lucide="chevron-right" class="ios-right-chevron sidebar-hide-on-collapsed"></i>
+            </a>
+            <a href="{{ route('graduation.verifications.index', ['stage' => 'wisuda']) }}" class="ios-nav-item {{ request()->routeIs('graduation.verifications.*') && request('stage', 'wisuda') === 'wisuda' ? 'active' : '' }}" title="Verifikasi Pemberkasan Wisuda">
+                <span class="ios-item-label">
+                    <i data-lucide="clipboard-check" class="ios-menu-icon"></i>
+                    <span class="truncate sidebar-hide-on-collapsed">Verifikasi Wisuda</span>
+                </span>
+                <i data-lucide="chevron-right" class="ios-right-chevron sidebar-hide-on-collapsed"></i>
+            </a>
+            <a href="{{ route('graduation.verifications.index', ['stage' => 'ijazah']) }}" class="ios-nav-item {{ request()->routeIs('graduation.verifications.*') && request('stage') === 'ijazah' ? 'active' : '' }}" title="Verifikasi Pengambilan Ijazah">
+                <span class="ios-item-label">
+                    <i data-lucide="award" class="ios-menu-icon"></i>
+                    <span class="truncate sidebar-hide-on-collapsed">Verifikasi Ijazah</span>
+                </span>
+                <i data-lucide="chevron-right" class="ios-right-chevron sidebar-hide-on-collapsed"></i>
+            </a>
+            <a href="{{ route('graduation.students.index') }}" class="ios-nav-item {{ request()->routeIs('graduation.students.*') ? 'active' : '' }}" title="Data & Import Akun Mahasiswa">
+                <span class="ios-item-label">
+                    <i data-lucide="users" class="ios-menu-icon"></i>
+                    <span class="truncate sidebar-hide-on-collapsed">Data Mahasiswa</span>
+                </span>
+                <i data-lucide="chevron-right" class="ios-right-chevron sidebar-hide-on-collapsed"></i>
+            </a>
+        </div>
+
+        <div class="ios-nav-section pt-2">
+            <div class="ios-section-title sidebar-hide-on-collapsed">Master Data Dinamis</div>
+            <a href="{{ route('graduation.periods.index') }}" class="ios-nav-item {{ request()->routeIs('graduation.periods.*') ? 'active' : '' }}" title="Master Semester / Periode">
+                <span class="ios-item-label">
+                    <i data-lucide="calendar-range" class="ios-menu-icon"></i>
+                    <span class="truncate sidebar-hide-on-collapsed">Semester &amp; Periode</span>
+                </span>
+                <i data-lucide="chevron-right" class="ios-right-chevron sidebar-hide-on-collapsed"></i>
+            </a>
+            @if(auth()->user()->isAdmin())
+            <a href="{{ route('graduation.study-programs.index') }}" class="ios-nav-item {{ request()->routeIs('graduation.study-programs.*') ? 'active' : '' }}" title="Master Program Studi">
+                <span class="ios-item-label">
+                    <i data-lucide="building-2" class="ios-menu-icon"></i>
+                    <span class="truncate sidebar-hide-on-collapsed">Program Studi</span>
+                </span>
+                <i data-lucide="chevron-right" class="ios-right-chevron sidebar-hide-on-collapsed"></i>
+            </a>
+            <a href="{{ route('graduation.documents.index') }}" class="ios-nav-item {{ request()->routeIs('graduation.documents.*') ? 'active' : '' }}" title="Master Jenis Dokumen Dinamis">
+                <span class="ios-item-label">
+                    <i data-lucide="file-check-2" class="ios-menu-icon"></i>
+                    <span class="truncate sidebar-hide-on-collapsed">Jenis Dokumen</span>
+                </span>
+                <i data-lucide="chevron-right" class="ios-right-chevron sidebar-hide-on-collapsed"></i>
+            </a>
+            @endif
         </div>
 
     @elseif(request()->routeIs('archives.*') || (request()->routeIs('letter-archives.*') && ($isReadOnlyPortal ?? false)))

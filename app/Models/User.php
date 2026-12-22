@@ -32,6 +32,7 @@ class User extends Authenticatable
         'can_access_letter_studio',
         'can_access_interns',
         'can_access_link_hub',
+        'can_access_graduation',
     ];
 
     /**
@@ -61,6 +62,7 @@ class User extends Authenticatable
         'can_access_letter_studio' => 'boolean',
         'can_access_interns' => 'boolean',
         'can_access_link_hub' => 'boolean',
+        'can_access_graduation' => 'boolean',
     ];
 
     /**
@@ -136,6 +138,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Cek apakah user diizinkan mengakses Modul Pemberkasan Wisuda & Pengambilan Ijazah
+     */
+    public function canAccessGraduation(): bool
+    {
+        return $this->isAdmin() || (bool) $this->can_access_graduation;
+    }
+
+    /**
      * Cek apakah user punya akses ke lebih dari 1 modul (Modul Tools selalu tersedia untuk semua user)
      */
     public function hasMultipleModules(): bool
@@ -147,6 +157,7 @@ class User extends Authenticatable
         if ($this->can_access_room_reservations) $count++;
         if ($this->can_access_interns) $count++;
         if ($this->can_access_link_hub) $count++;
+        if ($this->can_access_graduation) $count++;
         if ($this->isAdmin()) $count++;
 
         return $count >= 2;

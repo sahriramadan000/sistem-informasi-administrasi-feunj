@@ -52,6 +52,23 @@
         </div>
     </div>
 
+    {{-- Portal Source Tabs (SIADMIN vs Portal Mahasiswa) --}}
+    <div class="flex flex-wrap items-center gap-2 text-xs">
+        @php $activePortal = request('portal'); @endphp
+        <a href="{{ route('admin.error-logs.index', request()->except(['portal', 'page'])) }}"
+            class="px-4 py-2 rounded-full font-bold transition-colors {{ !$activePortal ? 'bg-gray-900 text-white' : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50' }}">
+            Semua Portal
+        </a>
+        <a href="{{ route('admin.error-logs.index', array_merge(request()->except('page'), ['portal' => 'siadmin'])) }}"
+            class="px-4 py-2 rounded-full font-bold transition-colors {{ $activePortal === 'siadmin' ? 'bg-orange-600 text-white' : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50' }}">
+            Error SIADMIN
+        </a>
+        <a href="{{ route('admin.error-logs.index', array_merge(request()->except('page'), ['portal' => 'student'])) }}"
+            class="px-4 py-2 rounded-full font-bold transition-colors {{ $activePortal === 'student' ? 'bg-purple-600 text-white' : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50' }}">
+            Error Portal Mahasiswa
+        </a>
+    </div>
+
     {{-- Statistics Cards --}}
     <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
         <div class="kpi-card p-4">

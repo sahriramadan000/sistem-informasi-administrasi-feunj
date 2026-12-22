@@ -31,6 +31,14 @@ class ErrorLogController extends Controller
             // Get errors dari service
             $allErrors = ErrorTrackingService::getRecentErrors(14);
 
+            // Filter by portal (siadmin | student)
+            if ($request->filled('portal') && in_array($request->portal, ['siadmin', 'student'], true)) {
+                $targetPortal = $request->portal;
+                $allErrors = array_filter($allErrors, function ($error) use ($targetPortal) {
+                    return ($error['portal'] ?? 'siadmin') === $targetPortal;
+                });
+            }
+
             // Filter by type
             if ($request->filled('exception_type')) {
                 $allErrors = array_filter($allErrors, function ($error) use ($request) {

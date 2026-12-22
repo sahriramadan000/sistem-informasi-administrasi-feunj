@@ -32,13 +32,37 @@ class ErrorTrackingService
     public static function logError(Throwable $exception, string $context = 'Unknown', array $additionalData = []): string
     {
         $errorId = self::generateErrorId();
-        $userId = Auth::id() ?? null;
-        $userName = Auth::user()?->name ?? 'System';
+        $request = request();
+
+        // Deteksi otomatis asal portal (Portal Mahasiswa vs SIADMIN)
+        $studentDomain = config('portal.student_domain');
+        $studentPrefix = trim((string) config('portal.student_prefix', 'portal-wisuda'), '/');
+        $isStudentPortal = Auth::guard('student')->check()
+            || ($request && (
+                $request->routeIs('student.*')
+                || ($studentDomain && strcasecmp($request->getHost(), $studentDomain) === 0)
+                || ($studentPrefix !== '' && ($request->is($studentPrefix) || $request->is($studentPrefix . '/*')))
+            ));
+
+        $portal = $additionalData['portal'] ?? ($isStudentPortal ? 'student' : 'siadmin');
+        $student = Auth::guard('student')->user();
+        $adminUser = Auth::guard('web')->user();
+
+        if ($portal === 'student' && $student) {
+            $userId = null;
+            $userName = "[Mahasiswa] {$student->name} ({$student->nim})";
+        } else {
+            $userId = $adminUser?->id;
+            $userName = $adminUser?->name ?? ($portal === 'student' ? 'Mahasiswa (Guest)' : 'System');
+        }
 
         // Prepare error data
         $errorData = [
             'error_id' => $errorId,
             'timestamp' => Carbon::now()->toIso8601String(),
+            'portal' => $portal,
+            'student_id' => $student?->id,
+            'student_nim' => $student?->nim,
             'user_id' => $userId,
             'user_name' => $userName,
             'context' => $context,
@@ -268,6 +292,8 @@ class ErrorTrackingService
 
             if ($isSensitive) {
                 $data[$key] = '***REDACTED***';
+            } elseif ($value instanceof \Illuminate\Http\UploadedFile) {
+                $data[$key] = '[UploadedFile: ' . $value->getClientOriginalName() . ']';
             } elseif (is_array($value)) {
                 $data[$key] = self::sanitizeFormData($value);
             }

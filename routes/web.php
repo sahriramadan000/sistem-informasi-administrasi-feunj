@@ -29,6 +29,13 @@ use App\Http\Controllers\ToolsController;
 use App\Http\Controllers\InternController;
 use App\Http\Controllers\LinkHubController;
 use App\Http\Controllers\PublicLinkHubController;
+use App\Http\Controllers\Graduation\GraduationDashboardController;
+use App\Http\Controllers\Graduation\GraduationPeriodController;
+use App\Http\Controllers\Graduation\StudyProgramController;
+use App\Http\Controllers\Graduation\RequirementDocumentController;
+use App\Http\Controllers\Graduation\StudentManagementController;
+use App\Http\Controllers\Graduation\GraduationVerificationController;
+use App\Http\Controllers\Graduation\GraduationSigningStudioController;
 
 /*
 |--------------------------------------------------------------------------
@@ -185,6 +192,77 @@ Route::get('/l/{slug}/go/{linkItem}', [PublicLinkHubController::class, 'redirect
     ->where('slug', '[a-z0-9-]+')
     ->middleware('throttle:60,1')
     ->name('link-hub.public.go');
+
+// Modul Pemberkasan Wisuda & Pengambilan Ijazah (SIADMIN — Izin: can_access_graduation atau Admin)
+Route::prefix('graduation')->name('graduation.')->middleware(['auth'])->group(function () {
+    Route::get('/', [GraduationDashboardController::class, 'index'])->name('dashboard');
+
+    // Verifikasi Pemberkasan Wisuda, Pengambilan Ijazah & Export Akreditasi
+    Route::get('/verifications', [GraduationVerificationController::class, 'index'])->name('verifications.index');
+    Route::post('/verifications/sync-pending', [GraduationVerificationController::class, 'syncPendingDrive'])
+        ->middleware('throttle:15,1')
+        ->name('verifications.sync-pending');
+    Route::get('/verifications/export', [GraduationVerificationController::class, 'exportAccreditation'])
+        ->middleware('throttle:graduation-heavy')
+        ->name('verifications.export');
+    Route::get('/verifications/{student}', [GraduationVerificationController::class, 'show'])->name('verifications.show');
+    Route::post('/submissions/{submission}/verify-softcopy', [GraduationVerificationController::class, 'verifySoftcopy'])->name('submissions.verify-softcopy');
+    Route::post('/verifications/{student}/documents/{document}/verify-hardcopy', [GraduationVerificationController::class, 'verifyHardcopy'])->name('submissions.verify-hardcopy');
+    Route::get('/submissions/{submission}/preview', [GraduationVerificationController::class, 'previewFile'])->name('submissions.preview');
+    Route::post('/submissions/{submission}/sync-drive', [GraduationVerificationController::class, 'syncDriveNow'])->name('submissions.sync-drive');
+    Route::post('/verifications/{student}/finalize-wisuda', [GraduationVerificationController::class, 'finalizeWisuda'])->name('verifications.finalize-wisuda');
+    Route::post('/verifications/{student}/finalize-ijazah', [GraduationVerificationController::class, 'finalizeIjazah'])->name('verifications.finalize-ijazah');
+    Route::post('/verifications/{student}/confirm-pickup', [GraduationVerificationController::class, 'confirmIjazahPickup'])->name('verifications.confirm-pickup');
+    Route::post('/verifications/{student}/unlock/{stage}', [GraduationVerificationController::class, 'unlockStage'])->name('verifications.unlock');
+
+    // Studio TTD Digital Dokumen Mahasiswa (Zero-Exposure -> Timpa & Hapus File Lama GDrive)
+    Route::get('/studio/submissions/{submission}', [GraduationSigningStudioController::class, 'show'])->name('studio.show');
+    Route::get('/studio/submissions/{submission}/source', [GraduationSigningStudioController::class, 'sourceFile'])->name('studio.source');
+    Route::get('/studio/signature-preview/{signatory}', [GraduationSigningStudioController::class, 'previewSignature'])->name('studio.signature-preview');
+    Route::post('/studio/submissions/{submission}/stamp', [GraduationSigningStudioController::class, 'stampPage'])
+        ->middleware('throttle:graduation-heavy')
+        ->name('studio.stamp');
+    Route::post('/studio/submissions/{submission}/save', [GraduationSigningStudioController::class, 'saveSigned'])
+        ->middleware('throttle:graduation-heavy')
+        ->name('studio.save');
+
+    // Manajemen Akun Mahasiswa (Import Excel, CRUD, & Bulk Aktivasi Tahap)
+    Route::get('/students', [StudentManagementController::class, 'index'])->name('students.index');
+    Route::get('/students/create', [StudentManagementController::class, 'create'])->name('students.create');
+    Route::get('/students/template', [StudentManagementController::class, 'downloadTemplate'])->name('students.template');
+    Route::post('/students/import', [StudentManagementController::class, 'import'])
+        ->middleware('throttle:graduation-heavy')
+        ->name('students.import');
+    Route::post('/students/bulk-stage', [StudentManagementController::class, 'bulkStage'])->name('students.bulk-stage');
+    Route::post('/students', [StudentManagementController::class, 'store'])->name('students.store');
+    Route::get('/students/{student}/edit', [StudentManagementController::class, 'edit'])->name('students.edit');
+    Route::put('/students/{student}', [StudentManagementController::class, 'update'])->name('students.update');
+    Route::post('/students/{student}/reset-password', [StudentManagementController::class, 'resetPassword'])->name('students.reset-password');
+    Route::post('/students/{student}/toggle', [StudentManagementController::class, 'toggleActive'])->name('students.toggle');
+
+    // Master Semester / Periode (Zero-Delete: nonaktifkan via Edit)
+    Route::get('/periods', [GraduationPeriodController::class, 'index'])->name('periods.index');
+    Route::post('/periods', [GraduationPeriodController::class, 'store'])->name('periods.store');
+    Route::put('/periods/{period}', [GraduationPeriodController::class, 'update'])->name('periods.update');
+
+    // Master Data Khusus Admin (Program Studi, Jenis Dokumen, Template Dokumen — Zero-Delete)
+    Route::middleware('role:admin')->group(function () {
+        // Master Program Studi
+        Route::get('/study-programs', [StudyProgramController::class, 'index'])->name('study-programs.index');
+        Route::post('/study-programs', [StudyProgramController::class, 'store'])->name('study-programs.store');
+        Route::put('/study-programs/{studyProgram}', [StudyProgramController::class, 'update'])->name('study-programs.update');
+
+        // Master Jenis Dokumen Dinamis
+        Route::get('/documents', [RequirementDocumentController::class, 'index'])->name('documents.index');
+        Route::get('/documents/create', [RequirementDocumentController::class, 'create'])->name('documents.create');
+        Route::post('/documents/reorder', [RequirementDocumentController::class, 'reorder'])->name('documents.reorder');
+        Route::post('/documents', [RequirementDocumentController::class, 'store'])->name('documents.store');
+        Route::get('/documents/{document}/edit', [RequirementDocumentController::class, 'edit'])->name('documents.edit');
+        Route::put('/documents/{document}', [RequirementDocumentController::class, 'update'])->name('documents.update');
+        Route::post('/documents/{document}/toggle', [RequirementDocumentController::class, 'toggleActive'])->name('documents.toggle');
+        Route::get('/documents/{document}/template', [RequirementDocumentController::class, 'downloadTemplate'])->name('documents.template');
+    });
+});
 
 // Profile Routes (All authenticated users)
 Route::middleware('auth')->group(function () {

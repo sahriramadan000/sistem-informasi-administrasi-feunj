@@ -34,13 +34,66 @@ class RouteServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by($identifier . '|' . $request->ip());
         });
 
+        RateLimiter::for('student-login', function (Request $request) {
+            $nim = strtolower(trim((string) $request->input('nim', '')));
+
+            return Limit::perMinute(6)->by($nim . '|' . $request->ip());
+        });
+
+        RateLimiter::for('student-portal', function (Request $request) {
+            $key = $request->user('student')?->id ?: $request->ip();
+
+            return Limit::perMinute(60)->by('student-portal:' . $key);
+        });
+
+        RateLimiter::for('student-upload', function (Request $request) {
+            $key = $request->user('student')?->id ?: $request->ip();
+
+            return Limit::perMinute(15)->by('student-upload:' . $key);
+        });
+
+        RateLimiter::for('student-download', function (Request $request) {
+            $key = $request->user('student')?->id ?: $request->ip();
+
+            return Limit::perMinute(25)->by('student-download:' . $key);
+        });
+
+        RateLimiter::for('student-account', function (Request $request) {
+            $key = $request->user('student')?->id ?: $request->ip();
+
+            return Limit::perMinute(10)->by('student-account:' . $key);
+        });
+
+        RateLimiter::for('graduation-heavy', function (Request $request) {
+            $key = $request->user()?->id ?: $request->ip();
+
+            return Limit::perMinute(20)->by('graduation-heavy:' . $key);
+        });
+
         $this->routes(function () {
             Route::middleware('api')
                 ->prefix('api')
                 ->group(base_path('routes/api.php'));
 
-            Route::middleware('web')
-                ->group(base_path('routes/web.php'));
+            // Portal Mahasiswa: domain terpisah jika STUDENT_DOMAIN diisi, fallback prefix di lokal
+            $studentDomain = config('portal.student_domain');
+            $studentPrefix = config('portal.student_prefix', 'portal-wisuda');
+
+            $studentRoutes = Route::middleware('web')->name('student.');
+            if ($studentDomain) {
+                $studentRoutes->domain($studentDomain);
+            } else {
+                $studentRoutes->prefix($studentPrefix);
+            }
+            $studentRoutes->group(base_path('routes/student.php'));
+
+            // Portal SIADMIN: opsional ikat ke ADMIN_DOMAIN saat produksi multi-domain
+            $adminDomain = config('portal.admin_domain');
+            $webRoutes = Route::middleware('web');
+            if ($adminDomain) {
+                $webRoutes->domain($adminDomain);
+            }
+            $webRoutes->group(base_path('routes/web.php'));
         });
     }
 }

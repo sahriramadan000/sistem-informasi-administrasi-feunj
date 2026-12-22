@@ -289,6 +289,16 @@
                             </div>
                         </label>
 
+                        <label for="can_access_graduation" class="perm-card">
+                            <input type="checkbox" id="can_access_graduation" name="can_access_graduation" value="1"
+                                {{ old('can_access_graduation', false) ? 'checked' : '' }}
+                                class="mt-0.5 w-4 h-4 text-[#FF4D00] border-gray-300 rounded focus:ring-orange-500/30 cursor-pointer">
+                            <div>
+                                <span class="text-xs font-bold text-gray-900 block">Modul Wisuda &amp; Pengambilan Ijazah</span>
+                                <span class="text-[11px] text-gray-500">Verifikasi pemberkasan wisuda, pengambilan ijazah, master dokumen &amp; TTD</span>
+                            </div>
+                        </label>
+
                         <label for="can_access_certificates" class="perm-card">
                             <input type="checkbox" id="can_access_certificates" name="can_access_certificates" value="1"
                                 {{ old('can_access_certificates', false) ? 'checked' : '' }}

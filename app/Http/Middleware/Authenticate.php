@@ -12,6 +12,18 @@ class Authenticate extends Middleware
      */
     protected function redirectTo(Request $request): ?string
     {
-        return $request->expectsJson() ? null : route('login');
+        if ($request->expectsJson()) {
+            return null;
+        }
+
+        $studentDomain = config('portal.student_domain');
+        if (
+            $request->routeIs('student.*')
+            || ($studentDomain && strcasecmp($request->getHost(), $studentDomain) === 0)
+        ) {
+            return route('student.login');
+        }
+
+        return route('login');
     }
 }
