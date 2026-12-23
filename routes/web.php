@@ -207,7 +207,9 @@ Route::prefix('graduation')->name('graduation.')->middleware(['auth'])->group(fu
         ->name('verifications.export');
     Route::get('/verifications/{student}', [GraduationVerificationController::class, 'show'])->name('verifications.show');
     Route::post('/submissions/{submission}/verify-softcopy', [GraduationVerificationController::class, 'verifySoftcopy'])->name('submissions.verify-softcopy');
+    Route::post('/submissions/{submission}/unverify-softcopy', [GraduationVerificationController::class, 'unverifySoftcopy'])->name('submissions.unverify-softcopy');
     Route::post('/verifications/{student}/documents/{document}/verify-hardcopy', [GraduationVerificationController::class, 'verifyHardcopy'])->name('submissions.verify-hardcopy');
+    Route::post('/verifications/{student}/documents/{document}/unverify-hardcopy', [GraduationVerificationController::class, 'unverifyHardcopy'])->name('submissions.unverify-hardcopy');
     Route::get('/submissions/{submission}/preview', [GraduationVerificationController::class, 'previewFile'])->name('submissions.preview');
     Route::post('/submissions/{submission}/sync-drive', [GraduationVerificationController::class, 'syncDriveNow'])->name('submissions.sync-drive');
     Route::post('/verifications/{student}/finalize-wisuda', [GraduationVerificationController::class, 'finalizeWisuda'])->name('verifications.finalize-wisuda');

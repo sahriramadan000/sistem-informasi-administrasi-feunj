@@ -381,6 +381,10 @@
                     }
 
                     $softBadge = $softcopyLabels[$softStatus] ?? ['Belum Diunggah', 'bg-gray-100 text-gray-500'];
+                    $docLocked = $isLocked
+                        || ($doc->stage === \App\Models\RequirementDocument::STAGE_WISUDA && $student->isWisudaLocked())
+                        || ($doc->stage === \App\Models\RequirementDocument::STAGE_IJAZAH && $student->isIjazahLocked())
+                        || ($doc->stage === \App\Models\RequirementDocument::STAGE_BOTH && ($student->isWisudaLocked() || $student->isIjazahLocked()));
 
                     $modalPayload = $hasFile ? [
                         'doc_name' => $doc->name,
@@ -392,20 +396,27 @@
                         'soft_label' => $softBadge[0],
                         'soft_note' => $sub->softcopy_note,
                         'is_approved' => $isSoftApproved,
-                        'is_locked' => $isLocked,
+                        'is_locked' => $docLocked,
+                        'can_unverify' => $isSoftApproved && !$docLocked,
                         'verified_by' => $sub->softcopyVerifier?->name,
                         'verified_at' => $sub->softcopy_verified_at?->format('d M Y H:i'),
                         'verify_url' => route('graduation.submissions.verify-softcopy', $sub),
-                        'needs_sign' => $doc->requires_admin_signature && !$isLocked,
+                        'unverify_url' => route('graduation.submissions.unverify-softcopy', $sub),
+                        'needs_sign' => $doc->requires_admin_signature && !$docLocked,
                         'is_signed' => (bool) $sub->is_signed,
                         'studio_url' => route('graduation.studio.show', $sub),
                         'metadata' => $metaList,
                     ] : null;
 
-                    $hardPayload = ($doc->requiresHardcopy() && !$isHardApproved && !$isLocked) ? [
+                    $hardPayload = ($doc->requiresHardcopy() && !$isHardApproved && !$docLocked) ? [
                         'doc_name' => $doc->name,
                         'action_url' => route('graduation.submissions.verify-hardcopy', ['student' => $student, 'document' => $doc]),
                         'current_note' => $sub?->hardcopy_note ?? '',
+                    ] : null;
+
+                    $hardUnverifyPayload = ($doc->requiresHardcopy() && $isHardApproved && !$docLocked) ? [
+                        'doc_name' => $doc->name,
+                        'action_url' => route('graduation.submissions.unverify-hardcopy', ['student' => $student, 'document' => $doc]),
                     ] : null;
                 @endphp
 
@@ -474,15 +485,15 @@
                         {{-- 1. Status & Aksi Softcopy --}}
                         @if($doc->requiresUpload())
                             @if($isSoftApproved)
-                                {{-- FINAL: Sembunyikan tombol Approve/Tolak, tampilkan penanda jelas + tombol Lihat halus --}}
+                                {{-- Disetujui: tampilkan penanda jelas + tombol Lihat (di dalamnya bisa Buka Verifikasi selama belum finalisasi tahap) --}}
                                 <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
                                     <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
-                                    <span>Disetujui Final</span>
+                                    <span>{{ $docLocked ? 'Disetujui Final' : 'Disetujui' }}</span>
                                 </span>
                                 @if($modalPayload)
                                     <button type="button" onclick='openReviewModal(@json($modalPayload))'
                                         class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors cursor-pointer"
-                                        title="Lihat berkas (hanya baca)">
+                                        title="{{ $docLocked ? 'Lihat berkas (terkunci final)' : 'Lihat berkas atau buka verifikasi ulang' }}">
                                         <i data-lucide="eye" class="w-3.5 h-3.5"></i>
                                         <span>Lihat</span>
                                     </button>
@@ -525,7 +536,15 @@
                                     <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
                                     <span>Fisik Diterima</span>
                                 </span>
-                            @elseif(!$isLocked && $hardPayload)
+                                @if($hardUnverifyPayload)
+                                    <button type="button" onclick='openHardcopyUnverifyModal(@json($hardUnverifyPayload))'
+                                        class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-amber-700 hover:text-amber-900 hover:bg-amber-50 border border-transparent hover:border-amber-200 transition-colors cursor-pointer"
+                                        title="Batalkan verifikasi fisik untuk menilai ulang">
+                                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                                        <span>Buka Ulang</span>
+                                    </button>
+                                @endif
+                            @elseif(!$docLocked && $hardPayload)
                                 <button type="button" onclick='openHardcopyModal(@json($hardPayload))'
                                     class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-200/90 transition-colors cursor-pointer">
                                     <i data-lucide="file-check" class="w-3.5 h-3.5"></i>
@@ -603,13 +622,42 @@
                         <p id="rmPrevNoteText"></p>
                     </div>
 
-                    {{-- FINAL APPROVED STATE (No action buttons!) --}}
-                    <div id="rmFinalState" class="hidden p-4 rounded-2xl bg-emerald-50 border border-emerald-200/80 space-y-1.5">
-                        <div class="flex items-center gap-2 text-emerald-800 font-extrabold text-sm">
-                            <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600"></i>
-                            <span>Berkas Disetujui (Final)</span>
+                    {{-- APPROVED STATE (with inline 2-step Un-verify when stage is not yet finalized) --}}
+                    <div id="rmFinalState" class="hidden space-y-3">
+                        <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200/80 space-y-1.5">
+                            <div class="flex items-center gap-2 text-emerald-800 font-extrabold text-sm">
+                                <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600"></i>
+                                <span id="rmApprovedHeading">Berkas Disetujui</span>
+                            </div>
+                            <p id="rmVerifiedMeta" class="text-xs text-emerald-700">Status berkas ini telah disetujui.</p>
                         </div>
-                        <p id="rmVerifiedMeta" class="text-xs text-emerald-700">Status berkas ini sudah final dan terkunci.</p>
+
+                        {{-- Un-verify control (only visible while stage is NOT finalized/locked) --}}
+                        <div id="rmUnverifyWrap" class="hidden space-y-2.5">
+                            <button type="button" id="rmUnverifyBtn" onclick="showUnverifyConfirm()"
+                                class="w-full py-2.5 px-4 rounded-2xl bg-white hover:bg-amber-50 text-amber-800 border border-amber-200/90 text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer">
+                                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                                <span>Buka Verifikasi (Nilai Ulang)</span>
+                            </button>
+
+                            <form id="rmUnverifyForm" method="POST" action="#" class="hidden p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-3">
+                                @csrf
+                                <div class="space-y-1">
+                                    <p class="text-xs font-extrabold text-amber-900">Batalkan Verifikasi Berkas?</p>
+                                    <p class="text-[11px] text-amber-800 leading-relaxed">
+                                        Status berkas akan dikembalikan ke <strong>Menunggu Review</strong> agar Anda dapat memilih <strong>Setujui</strong> atau <strong>Tolak (Revisi)</strong> kembali.
+                                    </p>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <button type="submit" class="flex-1 py-2.5 px-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold cursor-pointer">
+                                        Ya, Buka Verifikasi
+                                    </button>
+                                    <button type="button" onclick="resetUnverifyStep()" class="px-3.5 py-2.5 rounded-xl bg-white border border-amber-200 text-amber-800 text-xs font-bold hover:bg-amber-100 cursor-pointer">
+                                        Batal
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
                     </div>
 
                     {{-- ACTION AREA (Only shown when NOT approved and NOT locked) --}}
@@ -619,7 +667,7 @@
                             <button type="button" onclick="showApproveConfirm()"
                                 class="w-full py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm flex items-center justify-center gap-2 transition-colors cursor-pointer">
                                 <i data-lucide="check-circle-2" class="w-4 h-4"></i>
-                                <span>Setujui Berkas (Final)</span>
+                                <span>Setujui Berkas</span>
                             </button>
 
                             <button type="button" onclick="showRejectForm()"
@@ -634,14 +682,14 @@
                             @csrf
                             <input type="hidden" name="decision" value="approved">
                             <div class="space-y-1">
-                                <p class="text-xs font-extrabold text-emerald-900">Konfirmasi Persetujuan Final</p>
+                                <p class="text-xs font-extrabold text-emerald-900">Konfirmasi Persetujuan Berkas</p>
                                 <p class="text-[11px] text-emerald-800 leading-relaxed">
-                                    Pastikan isi berkas sudah sesuai ketentuan. Setelah disetujui, status berkas ini bersifat <strong>final</strong> dan tidak dapat diubah kembali.
+                                    Pastikan isi berkas sudah sesuai ketentuan. Selama tahap belum difinalisasi, Anda tetap dapat membuka kembali verifikasi berkas ini bila diperlukan.
                                 </p>
                             </div>
                             <div class="flex items-center gap-2">
                                 <button type="submit" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">
-                                    Ya, Setujui Final
+                                    Ya, Setujui Berkas
                                 </button>
                                 <button type="button" onclick="resetModalSteps()" class="px-3.5 py-2.5 rounded-xl bg-white border border-emerald-200 text-emerald-800 text-xs font-bold hover:bg-emerald-100 cursor-pointer">
                                     Batal
@@ -699,16 +747,16 @@
         </div>
 
         <div class="p-5 space-y-4">
-            {{-- Approve Hardcopy (Final) --}}
+            {{-- Approve Hardcopy --}}
             <form id="hmApproveForm" method="POST" action="#" class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-3">
                 @csrf
                 <input type="hidden" name="decision" value="approved">
                 <div>
                     <p class="text-xs font-extrabold text-emerald-900">Konfirmasi Berkas Fisik Diterima</p>
-                    <p class="text-[11px] text-emerald-800 mt-0.5">Setelah dikonfirmasi diterima, status hardcopy bersifat <strong>final</strong>.</p>
+                    <p class="text-[11px] text-emerald-800 mt-0.5">Selama tahap belum difinalisasi, status hardcopy tetap dapat dibuka kembali jika ada kekeliruan.</p>
                 </div>
                 <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">
-                    Ya, Hardcopy Sudah Diterima (Final)
+                    Ya, Hardcopy Sudah Diterima
                 </button>
             </form>
 
@@ -723,6 +771,42 @@
                 </button>
             </form>
         </div>
+    </div>
+</div>
+
+{{-- ═══════════════════════════════════════════════════════════════════════════ --}}
+{{-- MODAL 3: KONFIRMASI BUKA ULANG (UN-VERIFY) HARDCOPY                        --}}
+{{-- ═══════════════════════════════════════════════════════════════════════════ --}}
+<div id="hardcopyUnverifyModal" class="fixed inset-0 z-[9990] hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden border border-gray-200/80">
+        <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center flex-shrink-0">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                </div>
+                <div class="min-w-0">
+                    <h3 class="text-sm font-extrabold text-gray-900">Buka Verifikasi Hardcopy</h3>
+                    <p id="humDocName" class="text-xs text-gray-500 truncate mt-0.5"></p>
+                </div>
+            </div>
+            <button type="button" onclick="closeHardcopyUnverifyModal()" class="w-8 h-8 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-600 flex items-center justify-center cursor-pointer flex-shrink-0">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+        <form id="humForm" method="POST" action="#" class="p-5 space-y-4">
+            @csrf
+            <p class="text-xs text-gray-600 leading-relaxed">
+                Status penerimaan berkas fisik akan dikembalikan ke <strong>Belum Diterima</strong> agar Anda dapat menilai ulang (Diterima atau Catat Kekurangan).
+            </p>
+            <div class="flex items-center justify-end gap-2">
+                <button type="button" onclick="closeHardcopyUnverifyModal()" class="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold cursor-pointer">
+                    Batal
+                </button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold cursor-pointer">
+                    Ya, Buka Verifikasi
+                </button>
+            </div>
+        </form>
     </div>
 </div>
 
@@ -746,6 +830,16 @@ function resetModalSteps() {
     document.getElementById('rmStepButtons').classList.remove('hidden');
     document.getElementById('rmApproveForm').classList.add('hidden');
     document.getElementById('rmRejectForm').classList.add('hidden');
+}
+
+function resetUnverifyStep() {
+    document.getElementById('rmUnverifyBtn').classList.remove('hidden');
+    document.getElementById('rmUnverifyForm').classList.add('hidden');
+}
+
+function showUnverifyConfirm() {
+    document.getElementById('rmUnverifyBtn').classList.add('hidden');
+    document.getElementById('rmUnverifyForm').classList.remove('hidden');
 }
 
 function showApproveConfirm() {
@@ -839,18 +933,30 @@ function openReviewModal(data) {
         prevBox.classList.add('hidden');
     }
 
-    // Final vs Actionable state
+    // Approved vs Actionable state
     const finalState = document.getElementById('rmFinalState');
     const actionArea = document.getElementById('rmActionArea');
+    const unverifyWrap = document.getElementById('rmUnverifyWrap');
     resetModalSteps();
+    resetUnverifyStep();
 
     if (data.is_approved) {
         finalState.classList.remove('hidden');
         actionArea.classList.add('hidden');
+        document.getElementById('rmApprovedHeading').textContent = data.is_locked
+            ? 'Berkas Disetujui (Final)'
+            : 'Berkas Disetujui';
         const metaTxt = data.verified_by
             ? `Disetujui oleh ${data.verified_by}${data.verified_at ? ' pada ' + data.verified_at : ''}.`
-            : 'Status berkas ini sudah final dan terkunci.';
+            : (data.is_locked ? 'Status berkas ini sudah final dan terkunci.' : 'Status berkas ini telah disetujui.');
         document.getElementById('rmVerifiedMeta').textContent = metaTxt;
+
+        if (data.can_unverify && data.unverify_url) {
+            document.getElementById('rmUnverifyForm').action = data.unverify_url;
+            unverifyWrap.classList.remove('hidden');
+        } else {
+            unverifyWrap.classList.add('hidden');
+        }
     } else if (!data.is_locked) {
         finalState.classList.add('hidden');
         actionArea.classList.remove('hidden');
@@ -903,10 +1009,27 @@ function closeHardcopyModal() {
     document.body.style.overflow = '';
 }
 
+function openHardcopyUnverifyModal(data) {
+    document.getElementById('humDocName').textContent = data.doc_name;
+    document.getElementById('humForm').action = data.action_url;
+    const modal = document.getElementById('hardcopyUnverifyModal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    document.body.style.overflow = 'hidden';
+}
+
+function closeHardcopyUnverifyModal() {
+    const modal = document.getElementById('hardcopyUnverifyModal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    document.body.style.overflow = '';
+}
+
 document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
         closeReviewModal();
         closeHardcopyModal();
+        closeHardcopyUnverifyModal();
     }
 });
 
@@ -915,6 +1038,9 @@ document.getElementById('reviewModal')?.addEventListener('click', (e) => {
 });
 document.getElementById('hardcopyModal')?.addEventListener('click', (e) => {
     if (e.target.id === 'hardcopyModal') closeHardcopyModal();
+});
+document.getElementById('hardcopyUnverifyModal')?.addEventListener('click', (e) => {
+    if (e.target.id === 'hardcopyUnverifyModal') closeHardcopyUnverifyModal();
 });
 </script>
 @endsection

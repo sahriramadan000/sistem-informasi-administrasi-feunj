@@ -151,8 +151,12 @@ class GraduationVerificationController extends Controller
 
         $submission->loadMissing(['student', 'document']);
 
+        if ($this->isDocumentLockedForStudent($submission->student, $submission->document)) {
+            return back()->with('error', "Tahap untuk \"{$submission->document->name}\" sudah difinalisasi (terkunci) sehingga status berkas tidak dapat diubah.");
+        }
+
         if ($submission->softcopy_status === StudentSubmission::SOFTCOPY_APPROVED) {
-            return back()->with('info', "Softcopy \"{$submission->document->name}\" sudah disetujui (final) dan tidak dapat diubah kembali.");
+            return back()->with('info', "Softcopy \"{$submission->document->name}\" sudah disetujui. Gunakan tombol Buka Verifikasi terlebih dahulu jika ingin menilai ulang.");
         }
 
         $submission->update([
@@ -196,12 +200,16 @@ class GraduationVerificationController extends Controller
             return back()->with('error', 'Catatan perbaikan wajib diisi jika hardcopy ditandai Perlu Perbaikan.');
         }
 
+        if ($this->isDocumentLockedForStudent($student, $document)) {
+            return back()->with('error', "Tahap untuk \"{$document->name}\" sudah difinalisasi (terkunci) sehingga status hardcopy tidak dapat diubah.");
+        }
+
         $existing = StudentSubmission::where('student_id', $student->id)
             ->where('requirement_document_id', $document->id)
             ->first();
 
         if ($existing && $existing->hardcopy_status === StudentSubmission::HARDCOPY_APPROVED) {
-            return back()->with('info', "Hardcopy \"{$document->name}\" sudah diterima (final) dan tidak dapat diubah kembali.");
+            return back()->with('info', "Hardcopy \"{$document->name}\" sudah diterima. Gunakan tombol Buka Verifikasi terlebih dahulu jika ingin menilai ulang.");
         }
 
         $submission = StudentSubmission::updateOrCreate(
@@ -230,6 +238,104 @@ class GraduationVerificationController extends Controller
             $validated['decision'] === 'approved'
                 ? "Hardcopy \"{$document->name}\" ditandai Sudah Diterima."
                 : "Hardcopy \"{$document->name}\" ditandai Perlu Perbaikan."
+        );
+    }
+
+    /**
+     * Buka kembali (Un-verify) status persetujuan softcopy selama tahap mahasiswa belum difinalisasi.
+     */
+    public function unverifySoftcopy(StudentSubmission $submission)
+    {
+        $submission->loadMissing(['student', 'document']);
+        $student = $submission->student;
+        $document = $submission->document;
+
+        if (!$student || !$document) {
+            abort(404, 'Data berkas mahasiswa tidak ditemukan.');
+        }
+
+        if ($this->isDocumentLockedForStudent($student, $document)) {
+            return back()->with(
+                'error',
+                "Tidak dapat membuka verifikasi \"{$document->name}\" karena tahap pemberkasan terkait sudah difinalisasi (terkunci)."
+            );
+        }
+
+        if ($submission->softcopy_status !== StudentSubmission::SOFTCOPY_APPROVED) {
+            return back()->with('info', "Softcopy \"{$document->name}\" belum berstatus disetujui.");
+        }
+
+        $hasFile = !empty($submission->local_temp_path)
+            || !empty($submission->gdrive_file_id)
+            || !empty($submission->gdrive_web_view_link);
+
+        $submission->update([
+            'softcopy_status' => $hasFile
+                ? StudentSubmission::SOFTCOPY_PENDING
+                : StudentSubmission::SOFTCOPY_NOT_UPLOADED,
+            'softcopy_note' => null,
+            'softcopy_verified_by' => null,
+            'softcopy_verified_at' => null,
+        ]);
+
+        $this->recalculateStageStatuses($student);
+
+        AuditLogService::log('unverify_softcopy', 'StudentSubmission', $submission->id, [
+            'student_nim' => $student->nim,
+            'document' => $document->code,
+            'previous_status' => StudentSubmission::SOFTCOPY_APPROVED,
+            'new_status' => $submission->softcopy_status,
+        ]);
+
+        return back()->with(
+            'success',
+            "Verifikasi softcopy \"{$document->name}\" berhasil dibuka kembali. Anda dapat menilai ulang (Setujui / Tolak Revisi)."
+        );
+    }
+
+    /**
+     * Buka kembali (Un-verify) status penerimaan hardcopy selama tahap mahasiswa belum difinalisasi.
+     */
+    public function unverifyHardcopy(Student $student, RequirementDocument $document)
+    {
+        if (!$document->requiresHardcopy()) {
+            return back()->with('error', 'Dokumen ini tidak memerlukan verifikasi hardcopy.');
+        }
+
+        if ($this->isDocumentLockedForStudent($student, $document)) {
+            return back()->with(
+                'error',
+                "Tidak dapat membuka verifikasi hardcopy \"{$document->name}\" karena tahap pemberkasan terkait sudah difinalisasi (terkunci)."
+            );
+        }
+
+        $submission = StudentSubmission::where('student_id', $student->id)
+            ->where('requirement_document_id', $document->id)
+            ->first();
+
+        if (!$submission || $submission->hardcopy_status !== StudentSubmission::HARDCOPY_APPROVED) {
+            return back()->with('info', "Hardcopy \"{$document->name}\" belum berstatus diterima.");
+        }
+
+        $submission->update([
+            'hardcopy_status' => StudentSubmission::HARDCOPY_NOT_SUBMITTED,
+            'hardcopy_note' => null,
+            'hardcopy_verified_by' => null,
+            'hardcopy_verified_at' => null,
+        ]);
+
+        $this->recalculateStageStatuses($student);
+
+        AuditLogService::log('unverify_hardcopy', 'StudentSubmission', $submission->id, [
+            'student_nim' => $student->nim,
+            'document' => $document->code,
+            'previous_status' => StudentSubmission::HARDCOPY_APPROVED,
+            'new_status' => StudentSubmission::HARDCOPY_NOT_SUBMITTED,
+        ]);
+
+        return back()->with(
+            'success',
+            "Verifikasi hardcopy \"{$document->name}\" berhasil dibuka kembali. Anda dapat menilai ulang berkas fisik."
         );
     }
 
@@ -504,6 +610,23 @@ class GraduationVerificationController extends Controller
         }
 
         return true;
+    }
+
+    /**
+     * Cek apakah dokumen sudah terkunci oleh finalisasi tahap mahasiswa.
+     * Dokumen bersama ('both') terkunci bila salah satu tahap (Wisuda atau Ijazah) sudah disahkan.
+     */
+    private function isDocumentLockedForStudent(Student $student, RequirementDocument $document): bool
+    {
+        if ($document->stage === RequirementDocument::STAGE_WISUDA) {
+            return $student->isWisudaLocked();
+        }
+
+        if ($document->stage === RequirementDocument::STAGE_IJAZAH) {
+            return $student->isIjazahLocked();
+        }
+
+        return $student->isWisudaLocked() || $student->isIjazahLocked();
     }
 
     private function recalculateStageStatuses(Student $student): void
