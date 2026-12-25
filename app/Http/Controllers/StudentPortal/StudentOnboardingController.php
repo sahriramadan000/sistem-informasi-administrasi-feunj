@@ -80,6 +80,10 @@ class StudentOnboardingController extends Controller
 
         $student->update($updateData);
 
+        if (!empty($updateData['password'])) {
+            $request->session()->regenerate();
+        }
+
         return redirect()
             ->route('student.dashboard')
             ->with('success', 'Profil & password Anda berhasil disimpan. Selamat datang di Portal Wisuda FEB UNJ!');

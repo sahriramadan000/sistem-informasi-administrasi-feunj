@@ -152,15 +152,40 @@ class GraduationDriveService
             ?? "https://drive.google.com/file/d/{$uploaded['id']}/view?usp=sharing";
 
         $oldLocalPath = $submission->local_temp_path;
-
-        $submission->update([
+        $updatePayload = [
             'gdrive_file_id' => $uploaded['id'],
             'gdrive_web_view_link' => $webViewLink,
             'sync_status' => StudentSubmission::SYNC_SYNCED,
             'sync_attempts' => 0,
             'sync_error' => null,
             'local_temp_path' => $deleteLocalTempAfter ? null : $submission->local_temp_path,
-        ]);
+        ];
+
+        if ($deleteLocalTempAfter) {
+            $affected = StudentSubmission::whereKey($submission->id)
+                ->where('local_temp_path', $oldLocalPath)
+                ->update($updatePayload);
+
+            if ($affected === 0) {
+                $this->driveService->permanentlyDeleteFile($uploaded['id'], $token);
+                Log::info('Skipped stale GDrive sync update because student re-uploaded a newer file', [
+                    'submission_id' => $submission->id,
+                    'stale_local_path' => $oldLocalPath,
+                    'stale_gdrive_file_id' => $uploaded['id'],
+                ]);
+
+                return [
+                    'file_id' => null,
+                    'web_view_link' => null,
+                    'file_name' => $fileName,
+                    'skipped_stale' => true,
+                ];
+            }
+
+            $submission->refresh();
+        } else {
+            $submission->update($updatePayload);
+        }
 
         // Hapus permanen file lama di Google Drive agar tidak menyampah di Trash
         if ($oldFileId && $oldFileId !== $uploaded['id']) {

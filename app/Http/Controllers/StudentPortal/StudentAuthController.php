@@ -28,21 +28,25 @@ class StudentAuthController extends Controller
         ]);
 
         $nim = trim($credentials['nim']);
-        $student = Student::where('nim', $nim)->first();
-
-        if ($student && !$student->is_active) {
-            return back()
-                ->withInput($request->only('nim'))
-                ->withErrors([
-                    'nim' => 'Akun Anda sudah tidak aktif (proses pengambilan ijazah telah selesai atau akun dinonaktifkan).',
-                ]);
-        }
 
         if (Auth::guard('student')->attempt(['nim' => $nim, 'password' => $credentials['password']], $request->boolean('remember'))) {
-            $request->session()->regenerate();
-
             /** @var Student $loggedIn */
             $loggedIn = Auth::guard('student')->user();
+
+            if (!$loggedIn->is_active) {
+                Auth::guard('student')->logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
+                return back()
+                    ->withInput($request->only('nim'))
+                    ->withErrors([
+                        'nim' => 'Akun Anda sudah tidak aktif (proses pengambilan ijazah telah selesai atau akun dinonaktifkan).',
+                    ]);
+            }
+
+            $request->session()->regenerate();
+
             if ($loggedIn->needsOnboarding()) {
                 return redirect()->route('student.onboarding.show');
             }

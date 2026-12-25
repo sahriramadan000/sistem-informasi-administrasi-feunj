@@ -7,20 +7,26 @@
     $showWisuda = $student->canAccessWisuda();
     $showIjazah = $student->canAccessIjazah();
 
-    $totalDocs = ($showWisuda ? $wisudaProgress['total'] : 0) + ($showIjazah ? $ijazahProgress['total'] : 0);
-    $totalApproved = ($showWisuda ? $wisudaProgress['approved'] : 0) + ($showIjazah ? $ijazahProgress['approved'] : 0);
-    $totalSubmitted = ($showWisuda ? $wisudaProgress['submitted'] : 0) + ($showIjazah ? $ijazahProgress['submitted'] : 0);
-    $totalPending = max(0, $totalSubmitted - $totalApproved);
-    $totalRevisions = $revisions->count();
-    $overallPercent = $totalDocs > 0 ? (int) round(($totalApproved / $totalDocs) * 100) : 0;
-
     $wisudaPending = max(0, $wisudaProgress['submitted'] - $wisudaProgress['approved']);
     $ijazahPending = max(0, $ijazahProgress['submitted'] - $ijazahProgress['approved']);
+    $wisudaRemaining = max(0, $wisudaProgress['total'] - $wisudaProgress['approved'] - $wisudaPending - $wisudaProgress['revisions']);
+    $ijazahRemaining = max(0, $ijazahProgress['total'] - $ijazahProgress['approved'] - $ijazahPending - $ijazahProgress['revisions']);
 
-    $miniCirc = 50.27; // 2 * pi * 8
-    $overallOffset = round($miniCirc * (1 - $overallPercent / 100), 2);
-    $wisudaOffset = round($miniCirc * (1 - $wisudaProgress['percent'] / 100), 2);
-    $ijazahOffset = round($miniCirc * (1 - $ijazahProgress['percent'] / 100), 2);
+    $wisudaStatusLine = match (true) {
+        $student->isWisudaLocked() || ($wisudaProgress['total'] > 0 && $wisudaProgress['approved'] === $wisudaProgress['total']) => 'Seluruh berkas telah disetujui',
+        $wisudaProgress['revisions'] > 0 => $wisudaProgress['revisions'] . ' berkas perlu diperbaiki',
+        $wisudaRemaining > 0 => $wisudaRemaining . ' berkas belum diunggah',
+        $wisudaPending > 0 => 'Menunggu verifikasi admin',
+        default => 'Belum ada persyaratan aktif',
+    };
+
+    $ijazahStatusLine = match (true) {
+        $student->isIjazahLocked() || ($ijazahProgress['total'] > 0 && $ijazahProgress['approved'] === $ijazahProgress['total']) => 'Seluruh berkas telah disetujui',
+        $ijazahProgress['revisions'] > 0 => $ijazahProgress['revisions'] . ' berkas perlu diperbaiki',
+        $ijazahRemaining > 0 => $ijazahRemaining . ' berkas belum diunggah',
+        $ijazahPending > 0 => 'Menunggu verifikasi admin',
+        default => 'Belum ada persyaratan aktif',
+    };
 
     $hour = (int) now()->format('G');
     $greeting = match (true) {
@@ -30,322 +36,308 @@
         default => 'Selamat Malam',
     };
 
-    $statusLabels = [
-        'not_started' => 'Belum Dimulai',
-        'in_progress' => 'Sedang Dilengkapi',
-        'submitted' => 'Menunggu Verifikasi',
-        'pending_review' => 'Menunggu Verifikasi',
-        'revision' => 'Perlu Revisi',
-        'needs_revision' => 'Perlu Revisi',
-        'verified_done' => 'Selesai & Valid',
-        'approved' => 'Selesai & Valid',
-        'completed' => 'Selesai & Valid',
-    ];
-    $formatStatus = fn (?string $status): string => $statusLabels[$status ?? ''] ?? ucwords(str_replace('_', ' ', $status ?: 'belum dimulai'));
-
     $receiptReady = $showIjazah && $student->canDownloadIjazahReceipt();
-    $activeStep = ($receiptReady || ($showIjazah && $student->ijazah_status === 'verified_done'))
-        ? 3
-        : ($totalSubmitted > 0 ? 2 : 1);
+    $profileDone = !$student->needsOnboarding();
+    $wisudaDone = $student->isWisudaLocked()
+        || ($showWisuda && $wisudaProgress['total'] > 0 && $wisudaProgress['approved'] === $wisudaProgress['total']);
+    $ijazahDone = $receiptReady || $student->isIjazahLocked();
+
+    $activeStep = !$profileDone
+        ? 1
+        : (!$wisudaDone ? 2 : 3);
+
+    $firstRevision = $revisions->first();
+    $revisionTargetUrl = ($firstRevision && $firstRevision['doc']->stage === 'ijazah')
+        ? route('student.ijazah')
+        : route('student.wisuda');
 @endphp
 
 <div class="sp-enter space-y-4">
-    {{-- Compact Workspace Header --}}
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-zinc-200/75">
-        <div class="space-y-0.5 min-w-0">
-            <div class="flex flex-wrap items-center gap-2">
-                <h1 class="text-lg sm:text-xl font-bold text-zinc-900 tracking-tight truncate">
-                    {{ $greeting }}, {{ $student->name }}
-                </h1>
-                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-orange-50 text-[#FF4D00] text-[10.5px] font-semibold">
-                    <span class="w-1.5 h-1.5 rounded-full bg-[#FF4D00]"></span>
-                    {{ $student->graduationPeriod?->name ?? 'Portal Lulusan' }}
-                </span>
+    {{-- Orange Hero Greeting Card with Layered Silk Wave Backdrop & Concave Revision Notch --}}
+    <div>
+        <div class="relative z-10 overflow-hidden rounded-2xl px-5 py-5 sm:px-6 sm:py-5 text-white border border-[#E04308]/40"
+            style="background: linear-gradient(135deg, #FF6226 0%, #EA4A0A 52%, #C93300 100%);">
+            {{-- Decorative Ambient Glow & Asymmetric Silk Waves --}}
+            <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+                <div class="absolute -top-16 -right-12 w-72 h-72 rounded-full"
+                    style="background: radial-gradient(circle, rgba(255,214,170,0.34) 0%, rgba(255,214,170,0) 70%);"></div>
+                <div class="absolute -bottom-20 -left-12 w-60 h-60 rounded-full"
+                    style="background: radial-gradient(circle, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0) 72%);"></div>
+
+                <svg class="absolute inset-0 w-full h-full" viewBox="0 0 800 220" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="spWaveGrad1" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.16" />
+                            <stop offset="100%" stop-color="#FFD8B8" stop-opacity="0.04" />
+                        </linearGradient>
+                        <linearGradient id="spWaveGrad2" x1="100%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.12" />
+                            <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.02" />
+                        </linearGradient>
+                    </defs>
+
+                    {{-- Back asymmetric silk wave --}}
+                    <path d="M290 220 C370 150 470 175 565 110 C645 55 715 22 800 40 L800 220 Z" fill="url(#spWaveGrad2)" />
+                    {{-- Front flowing silk wave --}}
+                    <path d="M400 220 C475 180 545 140 620 148 C695 156 742 108 800 84 L800 220 Z" fill="url(#spWaveGrad1)" />
+                    {{-- Delicate editorial contour lines --}}
+                    <path d="M235 220 C340 120 455 162 560 88 C640 32 720 14 800 28" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.2" />
+                    <path d="M320 220 C415 148 510 178 605 118 C675 74 740 52 800 62" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="1" />
+                    <path d="M430 220 C505 178 575 130 655 138 C715 144 762 110 800 96" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="1" stroke-dasharray="4 5" />
+                </svg>
             </div>
-            <p class="text-xs text-zinc-500">
-                <span class="font-mono font-medium text-zinc-700">{{ $student->nim }}</span>
-                <span class="mx-1.5 text-zinc-300">&bull;</span>
-                <span>{{ $student->studyProgram?->full_label ?? $student->degree_level }}</span>
-            </p>
-        </div>
 
-        <div class="flex items-center gap-2 flex-shrink-0">
-            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white border border-zinc-200/90 text-xs shadow-[0_1px_2px_rgba(15,23,42,0.025)]">
-                <svg class="w-4 h-4 -rotate-90 flex-shrink-0" viewBox="0 0 20 20" aria-hidden="true">
-                    <circle cx="10" cy="10" r="8" fill="none" stroke="#e4e4e7" stroke-width="2.5" />
-                    <circle cx="10" cy="10" r="8" fill="none" stroke="{{ $overallPercent === 100 && $totalDocs > 0 ? '#10b981' : '#FF4D00' }}" stroke-width="2.5"
-                        stroke-linecap="round" stroke-dasharray="{{ $miniCirc }}" stroke-dashoffset="{{ $overallOffset }}" />
-                </svg>
-                <span class="font-semibold text-zinc-900 tabular-nums">{{ $totalApproved }}/{{ $totalDocs }}</span>
-                <span class="text-zinc-400 tabular-nums">({{ $overallPercent }}%)</span>
-            </div>
-            <a href="{{ route('student.templates') }}" class="sp-toolbar-btn">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-zinc-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
-                </svg>
-                <span>Template</span>
-            </a>
-        </div>
-    </div>
-
-    {{-- Compact Toolbar Strip (Metric Pills + Quick Links) --}}
-    <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex flex-wrap items-center gap-1.5">
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-zinc-200/90 text-xs text-zinc-700 shadow-[0_1px_2px_rgba(15,23,42,0.02)]">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                <span class="font-medium text-zinc-500">Disetujui</span>
-                <span class="font-bold text-zinc-900 tabular-nums">{{ $totalApproved }}</span>
-            </span>
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-zinc-200/90 text-xs text-zinc-700 shadow-[0_1px_2px_rgba(15,23,42,0.02)]">
-                <span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>
-                <span class="font-medium text-zinc-500">Diproses</span>
-                <span class="font-bold text-zinc-900 tabular-nums">{{ $totalPending }}</span>
-            </span>
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border {{ $totalRevisions > 0 ? 'border-rose-200 bg-rose-50/40' : 'border-zinc-200/90' }} text-xs text-zinc-700 shadow-[0_1px_2px_rgba(15,23,42,0.02)]">
-                <span class="w-1.5 h-1.5 rounded-full {{ $totalRevisions > 0 ? 'bg-rose-500' : 'bg-zinc-300' }}"></span>
-                <span class="font-medium {{ $totalRevisions > 0 ? 'text-rose-700' : 'text-zinc-500' }}">Perlu Revisi</span>
-                <span class="font-bold tabular-nums {{ $totalRevisions > 0 ? 'text-rose-700' : 'text-zinc-900' }}">{{ $totalRevisions }}</span>
-            </span>
-        </div>
-
-        <div class="hidden sm:flex items-center gap-1.5">
-            <a href="{{ route('student.profile') }}" class="sp-toolbar-btn">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-zinc-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
-                </svg>
-                <span>Profil &amp; Akun</span>
-            </a>
-        </div>
-    </div>
-
-    {{-- Digital Receipt Banner (Compact) --}}
-    @if($receiptReady)
-        <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="flex items-start gap-2.5 min-w-0">
-                <span class="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                    </svg>
-                </span>
-                <div class="min-w-0">
-                    <h2 class="text-[13px] font-bold text-emerald-950">Siap Ambil Ijazah Fisik &mdash; Tanda Terima Tersedia</h2>
-                    <p class="text-xs text-emerald-800/90 mt-0.5">
-                        Kode: <strong class="font-mono">{{ $student->ijazah_receipt_code }}</strong>. Unduh PDF resmi untuk ditunjukkan di Loket Akademik FEB UNJ.
+            <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="space-y-1 min-w-0">
+                    <p class="hidden sm:block text-[11px] font-medium text-white/75">
+                        Portal Mahasiswa <span class="mx-1.5 text-white/45">/</span> <span class="text-white font-semibold">Beranda</span>
+                    </p>
+                    <p class="sm:hidden text-[11px] font-semibold text-white/80 tracking-wide">
+                        {{ $greeting }}
+                    </p>
+                    <h1 class="text-[19px] sm:text-xl font-extrabold text-white tracking-tight leading-tight">
+                        <span class="hidden sm:inline">{{ $greeting }}, </span>{{ $student->name }}
+                    </h1>
+                    <p class="text-xs text-white/85">
+                        <span class="font-mono font-semibold text-white">{{ $student->nim }}</span>
+                        <span class="mx-1.5 text-white/45">&middot;</span>
+                        <span>{{ $student->studyProgram?->full_label ?? $student->degree_level }}</span>
                     </p>
                 </div>
+
+                <div class="grid grid-cols-2 sm:flex items-center gap-2 flex-shrink-0">
+                    <a href="{{ route('student.templates') }}"
+                        class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 rounded-xl bg-white hover:bg-orange-50 text-[#D93F00] text-xs font-bold whitespace-nowrap shadow-xs transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="sm:hidden w-3.5 h-3.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+                        </svg>
+                        <span>Template</span>
+                    </a>
+                    <a href="{{ route('student.profile') }}"
+                        class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 backdrop-blur-sm text-xs font-semibold whitespace-nowrap transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="sm:hidden w-3.5 h-3.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+                        </svg>
+                        <span>Profil</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        @if($revisions->isNotEmpty())
+            <div class="flex justify-center sm:justify-start px-6 sm:px-8 -mt-[1px]">
+                <a href="{{ $revisionTargetUrl }}"
+                    class="sp-revision-notch group inline-flex items-center gap-2.5 sm:gap-3 px-4 py-2 text-white text-xs max-w-full">
+                    <span class="w-2 h-2 rounded-full bg-white animate-pulse flex-shrink-0" aria-hidden="true"></span>
+                    <span class="font-bold tracking-tight truncate">
+                        {{ $revisions->count() }} berkas perlu direvisi
+                    </span>
+                    <span class="w-px h-3.5 bg-white/30 flex-shrink-0" aria-hidden="true"></span>
+                    <span class="inline-flex items-center gap-1 font-semibold text-rose-100 group-hover:text-white whitespace-nowrap flex-shrink-0">
+                        <span>Lihat</span>
+                        <span class="transition-transform group-hover:translate-x-0.5" aria-hidden="true">&rarr;</span>
+                    </span>
+                </a>
+            </div>
+        @endif
+    </div>
+
+    {{-- Digital Receipt Notice --}}
+    @if($receiptReady)
+        <div class="sp-surface px-5 py-3.5 border-emerald-200/80 bg-[#ECFDF5]/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="min-w-0 text-xs text-emerald-950">
+                <span class="font-bold">Siap ambil ijazah fisik.</span>
+                <span class="text-emerald-800 ml-1">Kode tanda terima: <strong class="font-mono">{{ $student->ijazah_receipt_code }}</strong></span>
             </div>
             <a href="{{ route('student.ijazah.receipt') }}" target="_blank"
-                class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold whitespace-nowrap transition-colors">
+                class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold whitespace-nowrap transition-colors self-start sm:self-center">
                 <span>Unduh PDF</span>
                 <span aria-hidden="true">&rarr;</span>
             </a>
         </div>
     @endif
 
-    {{-- Revisions Tray --}}
-    @if($revisions->isNotEmpty())
-        <div class="sp-tray space-y-2">
-            <div class="flex items-center justify-between px-1">
-                <div class="flex items-center gap-2 text-xs font-semibold text-zinc-800">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-rose-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
-                    </svg>
-                    <span>Perlu Revisi</span>
-                    <span class="px-1.5 py-0.5 rounded-md bg-rose-100 text-rose-700 text-[10px] font-bold tabular-nums">{{ $revisions->count() }}</span>
-                </div>
-                <span class="text-[11px] font-medium text-zinc-500">Segera tindak lanjuti</span>
-            </div>
-
-            <div class="grid grid-cols-1 {{ $revisions->count() > 1 ? 'sm:grid-cols-2' : '' }} gap-2">
-                @foreach($revisions as $item)
-                    <div class="sp-item sp-item-interactive p-3.5 space-y-2.5">
-                        <div class="flex items-start justify-between gap-2">
-                            <div class="flex items-start gap-2 min-w-0">
-                                <span class="w-4 h-4 rounded-full border-2 border-rose-500 flex items-center justify-center flex-shrink-0 mt-0.5" aria-hidden="true">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
-                                </span>
-                                <div class="min-w-0">
-                                    <h3 class="text-[13px] font-semibold text-zinc-900 leading-snug">{{ $item['doc']->name }}</h3>
-                                    <p class="text-[11.5px] text-zinc-500 mt-0.5 leading-relaxed">
-                                        {{ $item['submission']->softcopy_note ?: $item['submission']->hardcopy_note ?: 'Silakan perbaiki dan unggah ulang berkas.' }}
-                                    </p>
-                                </div>
-                            </div>
-                            <span class="px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 text-[10.5px] font-medium flex-shrink-0">Revisi</span>
-                        </div>
-                        <div class="sp-divider-dashed pt-2 flex items-center justify-between gap-2 text-[11px]">
-                            <span class="px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-600 font-medium">
-                                {{ $item['doc']->stage === 'ijazah' ? 'Pengambilan Ijazah' : 'Pemberkasan Wisuda' }}
-                            </span>
-                            <a href="{{ $item['doc']->stage === 'ijazah' ? route('student.ijazah') : route('student.wisuda') }}"
-                                class="inline-flex items-center gap-1 font-semibold text-rose-600 hover:text-rose-700">
-                                <span>Perbaiki</span>
-                                <span aria-hidden="true">&rarr;</span>
-                            </a>
-                        </div>
-                    </div>
-                @endforeach
-            </div>
-        </div>
-    @endif
-
-    {{-- 2-Column Stage Tray Board --}}
+    {{-- Compact Swiss-Editorial Stage Ledger Cards --}}
     @if(!$showWisuda && !$showIjazah)
-        <div class="sp-tray">
-            <div class="sp-item p-8 text-center space-y-1.5">
-                <h2 class="text-sm font-bold text-zinc-900">Belum Ada Tahap Pemberkasan Aktif</h2>
-                <p class="text-xs text-zinc-500 max-w-md mx-auto leading-relaxed">
-                    Tahap Pemberkasan Wisuda maupun Pengambilan Ijazah belum dibuka untuk akun Anda. Silakan pantau informasi dari Bagian Akademik FEB UNJ.
-                </p>
-            </div>
+        <div class="sp-surface p-8 text-center space-y-1">
+            <h2 class="text-sm font-bold text-slate-900">Belum Ada Tahap Pemberkasan Aktif</h2>
+            <p class="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
+                Tahap Pemberkasan Wisuda maupun Pengambilan Ijazah belum dibuka untuk akun Anda.
+            </p>
         </div>
     @else
-        <div class="grid grid-cols-1 {{ $showWisuda && $showIjazah ? 'md:grid-cols-2' : '' }} gap-4">
+        <div class="space-y-3">
             @if($showWisuda)
-                <div class="sp-tray space-y-2.5 flex flex-col">
-                    <div class="flex items-center justify-between px-1">
-                        <div class="flex items-center gap-2 text-xs font-semibold text-zinc-800">
-                            <span class="w-3.5 h-3.5 rounded-full border-2 {{ $student->isWisudaLocked() ? 'border-emerald-500 bg-emerald-500' : ($wisudaProgress['revisions'] > 0 ? 'border-rose-500' : 'border-[#FF4D00]') }} inline-flex items-center justify-center flex-shrink-0">
-                                @if($student->isWisudaLocked())
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                                    </svg>
-                                @endif
-                            </span>
-                            <span>Tahap 1 &middot; Wisuda</span>
-                        </div>
-                        <span class="text-[11px] font-medium text-zinc-500 tabular-nums">{{ $wisudaProgress['approved'] }}/{{ $wisudaProgress['total'] }}</span>
-                    </div>
+                <div class="sp-surface sp-stage-card sp-stage-card-slate overflow-hidden">
+                    {{-- Body Atas: Left Accent Spine + Thematic Icon + Title/Subtitle + CTA --}}
+                    <div class="relative px-4 py-4 sm:px-6 sm:py-5 pl-5 sm:pl-7">
+                        <span class="absolute left-0 top-4 bottom-4 w-1 rounded-r-full {{ $student->isWisudaLocked() ? 'bg-gradient-to-b from-emerald-400 to-emerald-600' : 'bg-gradient-to-b from-slate-500 to-slate-900' }}" aria-hidden="true"></span>
 
-                    <div class="sp-item sp-item-interactive p-4 flex-1 flex flex-col justify-between gap-3.5">
-                        <div class="space-y-2.5">
-                            <div class="flex items-start justify-between gap-2">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4">
+                            <div class="flex items-center gap-3.5 sm:gap-4 min-w-0">
+                                <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center flex-shrink-0 {{ $student->isWisudaLocked() ? 'bg-[#ECFDF5] text-[#059669] ring-1 ring-emerald-500/20' : 'bg-gradient-to-br from-slate-100 to-slate-200/80 text-slate-700 ring-1 ring-slate-300/60' }}">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 sm:w-6 sm:h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M4.26 10.147a60.436 60.436 0 00-.491 6.347A48.627 48.627 0 0112 20.904a48.627 48.627 0 018.232-4.41 60.46 60.46 0 00-.491-6.347m-15.482 0a50.57 50.57 0 00-2.658-.813A59.905 59.905 0 0112 3.493a59.902 59.902 0 0110.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.697 50.697 0 0112 13.489a50.702 50.702 0 017.74-3.342M6.75 15a.75.75 0 100-1.5.75.75 0 000 1.5zm0 0v-3.675A55.378 55.378 0 0112 8.443m-7.007 11.55A5.981 5.981 0 006.75 15.75v-1.5" />
+                                    </svg>
+                                </div>
+
                                 <div class="min-w-0">
-                                    <h2 class="text-[14px] font-bold text-zinc-900 tracking-tight">Pemberkasan Wisuda</h2>
-                                    <p class="text-xs text-zinc-500 mt-1 leading-relaxed">
-                                        Unggah dokumen syarat wisuda. Berkas bersama otomatis terbawa ke tahap pengambilan ijazah.
+                                    <h2 class="text-[15px] font-bold text-slate-900 tracking-tight leading-snug">Pemberkasan Wisuda</h2>
+                                    <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">
+                                        {{ $wisudaProgress['total'] }} berkas syarat &middot; berkas bersama otomatis berlaku untuk ijazah.
                                     </p>
                                 </div>
-                                @if($wisudaProgress['revisions'] > 0)
-                                    <span class="w-6 h-6 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center flex-shrink-0" title="Perlu Revisi">
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
-                                        </svg>
-                                    </span>
-                                @elseif($student->isWisudaLocked())
-                                    <span class="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0" title="Selesai">
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                                        </svg>
-                                    </span>
-                                @endif
-                            </div>
-
-                            {{-- Pastel Micro-Tags --}}
-                            <div class="flex flex-wrap items-center gap-1.5">
-                                @if($student->isWisudaLocked())
-                                    <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[11px] font-medium">Selesai &amp; Valid</span>
-                                @elseif($wisudaProgress['revisions'] > 0)
-                                    <span class="px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 text-[11px] font-medium">Perlu Revisi ({{ $wisudaProgress['revisions'] }})</span>
-                                @else
-                                    <span class="px-2 py-0.5 rounded-md bg-orange-50 text-[#C2410C] text-[11px] font-medium">{{ $formatStatus($student->wisuda_status) }}</span>
-                                @endif
-                                <span class="px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 text-[11px] font-medium tabular-nums">{{ $wisudaPending }} Diproses</span>
-                                <span class="px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-600 text-[11px] font-medium">Auto-Reuse</span>
-                            </div>
-                        </div>
-
-                        <div class="sp-divider-dashed pt-3 flex items-center justify-between gap-2">
-                            <div class="flex items-center gap-2 text-[11.5px] text-zinc-600">
-                                <svg class="w-4 h-4 -rotate-90 flex-shrink-0" viewBox="0 0 20 20" aria-hidden="true">
-                                    <circle cx="10" cy="10" r="8" fill="none" stroke="#e4e4e7" stroke-width="2.5" />
-                                    <circle cx="10" cy="10" r="8" fill="none" stroke="{{ $student->isWisudaLocked() ? '#10b981' : '#FF4D00' }}" stroke-width="2.5"
-                                        stroke-linecap="round" stroke-dasharray="{{ $miniCirc }}" stroke-dashoffset="{{ $wisudaOffset }}" />
-                                </svg>
-                                <span class="font-semibold text-zinc-800 tabular-nums">{{ $wisudaProgress['approved'] }}/{{ $wisudaProgress['total'] }}</span>
-                                <span class="text-zinc-400 tabular-nums">{{ $wisudaProgress['percent'] }}%</span>
                             </div>
 
                             <a href="{{ route('student.wisuda') }}"
-                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors {{ $student->isWisudaLocked() ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'sp-btn-primary' }}">
+                                class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors sm:self-center flex-shrink-0 {{ $student->isWisudaLocked() ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-slate-900 text-white hover:bg-slate-800' }}">
                                 <span>{{ $student->isWisudaLocked() ? 'Lihat Berkas' : 'Buka Wisuda' }}</span>
                                 <span aria-hidden="true">&rarr;</span>
                             </a>
+                        </div>
+                    </div>
+
+                    {{-- Full-Bleed Card Footer --}}
+                    <div class="px-4 py-3 sm:px-6 border-t text-xs {{ $student->isWisudaLocked() ? 'bg-[#ECFDF5]/60 border-emerald-200/70' : 'bg-slate-50/90 border-slate-200/75' }}">
+                        {{-- Mobile: 4-Column Micro-Ledger Grid + Status Line --}}
+                        <div class="sm:hidden">
+                            <div class="grid grid-cols-4 divide-x divide-slate-200/80 text-center tabular-nums">
+                                <div class="px-1">
+                                    <div class="text-sm font-extrabold {{ $wisudaProgress['approved'] > 0 ? 'text-slate-900' : 'text-slate-400' }}">{{ $wisudaProgress['approved'] }}</div>
+                                    <div class="text-[10px] font-medium text-slate-500 mt-0.5">Disetujui</div>
+                                </div>
+                                <div class="px-1">
+                                    <div class="text-sm font-extrabold {{ $wisudaPending > 0 ? 'text-slate-900' : 'text-slate-400' }}">{{ $wisudaPending }}</div>
+                                    <div class="text-[10px] font-medium text-slate-500 mt-0.5">Diproses</div>
+                                </div>
+                                <div class="px-1">
+                                    <div class="text-sm font-extrabold {{ $wisudaProgress['revisions'] > 0 ? 'text-rose-600' : 'text-slate-400' }}">{{ $wisudaProgress['revisions'] }}</div>
+                                    <div class="text-[10px] font-medium {{ $wisudaProgress['revisions'] > 0 ? 'text-rose-600' : 'text-slate-500' }} mt-0.5">Revisi</div>
+                                </div>
+                                <div class="px-1">
+                                    <div class="text-sm font-extrabold {{ $wisudaRemaining > 0 ? 'text-slate-900' : 'text-slate-400' }}">{{ $wisudaRemaining }}</div>
+                                    <div class="text-[10px] font-medium text-slate-500 mt-0.5">Belum</div>
+                                </div>
+                            </div>
+                            <div class="mt-2.5 pt-2.5 border-t border-slate-200/70 flex items-center justify-between gap-2 text-[11px]">
+                                <span class="inline-flex items-center gap-1.5 font-medium {{ $wisudaProgress['revisions'] > 0 ? 'text-rose-600' : 'text-slate-600' }}">
+                                    <span class="w-1.5 h-1.5 rounded-full flex-shrink-0 {{ $student->isWisudaLocked() ? 'bg-emerald-500' : ($wisudaProgress['revisions'] > 0 ? 'bg-rose-500' : 'bg-slate-400') }}" aria-hidden="true"></span>
+                                    {{ $wisudaStatusLine }}
+                                </span>
+                            </div>
+                        </div>
+
+                        {{-- Desktop: Horizontal Hairline Ledger --}}
+                        <div class="hidden sm:flex items-center justify-between gap-2">
+                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 tabular-nums">
+                                <span class="text-slate-500">
+                                    Disetujui <strong class="ml-1 font-bold {{ $wisudaProgress['approved'] > 0 ? 'text-slate-900' : 'text-slate-400' }}">{{ $wisudaProgress['approved'] }}</strong>
+                                </span>
+                                <span class="w-px h-3 bg-slate-300/70" aria-hidden="true"></span>
+                                <span class="text-slate-500">
+                                    Diproses <strong class="ml-1 font-bold {{ $wisudaPending > 0 ? 'text-slate-900' : 'text-slate-400' }}">{{ $wisudaPending }}</strong>
+                                </span>
+                                <span class="w-px h-3 bg-slate-300/70" aria-hidden="true"></span>
+                                <span class="{{ $wisudaProgress['revisions'] > 0 ? 'text-rose-600 font-medium' : 'text-slate-500' }}">
+                                    Revisi <strong class="ml-1 font-bold {{ $wisudaProgress['revisions'] > 0 ? 'text-rose-600' : 'text-slate-400' }}">{{ $wisudaProgress['revisions'] }}</strong>
+                                </span>
+                                <span class="w-px h-3 bg-slate-300/70" aria-hidden="true"></span>
+                                <span class="text-slate-500">
+                                    Belum <strong class="ml-1 font-bold {{ $wisudaRemaining > 0 ? 'text-slate-900' : 'text-slate-400' }}">{{ $wisudaRemaining }}</strong>
+                                </span>
+                            </div>
+
+                            <span class="text-[11.5px] font-medium {{ $wisudaProgress['revisions'] > 0 ? 'text-rose-600' : 'text-slate-500' }}">
+                                {{ $wisudaStatusLine }}
+                            </span>
                         </div>
                     </div>
                 </div>
             @endif
 
             @if($showIjazah)
-                <div class="sp-tray space-y-2.5 flex flex-col">
-                    <div class="flex items-center justify-between px-1">
-                        <div class="flex items-center gap-2 text-xs font-semibold text-zinc-800">
-                            <span class="w-3.5 h-3.5 rounded-full border-2 {{ $student->isIjazahLocked() ? 'border-emerald-500 bg-emerald-500' : ($ijazahProgress['revisions'] > 0 ? 'border-rose-500' : 'border-zinc-500') }} inline-flex items-center justify-center flex-shrink-0">
-                                @if($student->isIjazahLocked())
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                                    </svg>
-                                @endif
-                            </span>
-                            <span>Tahap 2 &middot; Ijazah</span>
-                        </div>
-                        <span class="text-[11px] font-medium text-zinc-500 tabular-nums">{{ $ijazahProgress['approved'] }}/{{ $ijazahProgress['total'] }}</span>
-                    </div>
+                <div class="sp-surface sp-stage-card sp-stage-card-slate overflow-hidden">
+                    {{-- Body Atas: Left Accent Spine + Thematic Icon + Title/Subtitle + CTA --}}
+                    <div class="relative px-4 py-4 sm:px-6 sm:py-5 pl-5 sm:pl-7">
+                        <span class="absolute left-0 top-4 bottom-4 w-1 rounded-r-full {{ $student->isIjazahLocked() ? 'bg-gradient-to-b from-emerald-400 to-emerald-600' : 'bg-gradient-to-b from-slate-500 to-slate-900' }}" aria-hidden="true"></span>
 
-                    <div class="sp-item sp-item-interactive p-4 flex-1 flex flex-col justify-between gap-3.5">
-                        <div class="space-y-2.5">
-                            <div class="flex items-start justify-between gap-2">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4">
+                            <div class="flex items-center gap-3.5 sm:gap-4 min-w-0">
+                                <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center flex-shrink-0 {{ $student->isIjazahLocked() ? 'bg-[#ECFDF5] text-[#059669] ring-1 ring-emerald-500/20' : 'bg-gradient-to-br from-slate-100 to-slate-200/80 text-slate-700 ring-1 ring-slate-300/60' }}">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 sm:w-6 sm:h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.125 2.25h-4.5c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125v-9M10.125 2.25h.375a9 9 0 019 9v.375M10.125 2.25A3.375 3.375 0 0113.5 5.625v1.5c0 .621.504 1.125 1.125 1.125h1.5a3.375 3.375 0 013.375 3.375M9 15l2.25 2.25L15 12" />
+                                    </svg>
+                                </div>
+
                                 <div class="min-w-0">
-                                    <h2 class="text-[14px] font-bold text-zinc-900 tracking-tight">Pengambilan Ijazah &amp; Transkrip</h2>
-                                    <p class="text-xs text-zinc-500 mt-1 leading-relaxed">
-                                        Lengkapi berkas tambahan saja tanpa mengunggah ulang dokumen wisuda yang sudah disetujui.
+                                    <h2 class="text-[15px] font-bold text-slate-900 tracking-tight leading-snug">Pengambilan Ijazah &amp; Transkrip</h2>
+                                    <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">
+                                        {{ $ijazahProgress['total'] }} berkas syarat &middot; cukup lengkapi berkas tambahan.
                                     </p>
                                 </div>
-                                @if($ijazahProgress['revisions'] > 0)
-                                    <span class="w-6 h-6 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center flex-shrink-0" title="Perlu Revisi">
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
-                                        </svg>
-                                    </span>
-                                @elseif($student->ijazah_status === 'verified_done')
-                                    <span class="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0" title="Siap Ambil">
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                                        </svg>
-                                    </span>
-                                @endif
-                            </div>
-
-                            {{-- Pastel Micro-Tags --}}
-                            <div class="flex flex-wrap items-center gap-1.5">
-                                @if($student->ijazah_status === 'verified_done')
-                                    <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[11px] font-medium">Siap Ambil Ijazah</span>
-                                @elseif($ijazahProgress['revisions'] > 0)
-                                    <span class="px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 text-[11px] font-medium">Perlu Revisi ({{ $ijazahProgress['revisions'] }})</span>
-                                @else
-                                    <span class="px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-700 text-[11px] font-medium">{{ $formatStatus($student->ijazah_status) }}</span>
-                                @endif
-                                <span class="px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 text-[11px] font-medium tabular-nums">{{ $ijazahPending }} Diproses</span>
-                                <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[11px] font-medium">Tanda Terima PDF</span>
-                            </div>
-                        </div>
-
-                        <div class="sp-divider-dashed pt-3 flex items-center justify-between gap-2">
-                            <div class="flex items-center gap-2 text-[11.5px] text-zinc-600">
-                                <svg class="w-4 h-4 -rotate-90 flex-shrink-0" viewBox="0 0 20 20" aria-hidden="true">
-                                    <circle cx="10" cy="10" r="8" fill="none" stroke="#e4e4e7" stroke-width="2.5" />
-                                    <circle cx="10" cy="10" r="8" fill="none" stroke="{{ $student->isIjazahLocked() ? '#10b981' : '#18181b' }}" stroke-width="2.5"
-                                        stroke-linecap="round" stroke-dasharray="{{ $miniCirc }}" stroke-dashoffset="{{ $ijazahOffset }}" />
-                                </svg>
-                                <span class="font-semibold text-zinc-800 tabular-nums">{{ $ijazahProgress['approved'] }}/{{ $ijazahProgress['total'] }}</span>
-                                <span class="text-zinc-400 tabular-nums">{{ $ijazahProgress['percent'] }}%</span>
                             </div>
 
                             <a href="{{ route('student.ijazah') }}"
-                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors {{ $student->isIjazahLocked() ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-zinc-900 text-white hover:bg-zinc-800' }}">
+                                class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors sm:self-center flex-shrink-0 {{ $student->isIjazahLocked() ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-slate-900 text-white hover:bg-slate-800' }}">
                                 <span>{{ $student->isIjazahLocked() ? 'Lihat Status' : 'Buka Ijazah' }}</span>
                                 <span aria-hidden="true">&rarr;</span>
                             </a>
+                        </div>
+                    </div>
+
+                    {{-- Full-Bleed Card Footer --}}
+                    <div class="px-4 py-3 sm:px-6 border-t text-xs {{ $student->isIjazahLocked() ? 'bg-[#ECFDF5]/60 border-emerald-200/70' : 'bg-slate-50/90 border-slate-200/75' }}">
+                        {{-- Mobile: 4-Column Micro-Ledger Grid + Status Line --}}
+                        <div class="sm:hidden">
+                            <div class="grid grid-cols-4 divide-x divide-slate-200/80 text-center tabular-nums">
+                                <div class="px-1">
+                                    <div class="text-sm font-extrabold {{ $ijazahProgress['approved'] > 0 ? 'text-slate-900' : 'text-slate-400' }}">{{ $ijazahProgress['approved'] }}</div>
+                                    <div class="text-[10px] font-medium text-slate-500 mt-0.5">Disetujui</div>
+                                </div>
+                                <div class="px-1">
+                                    <div class="text-sm font-extrabold {{ $ijazahPending > 0 ? 'text-slate-900' : 'text-slate-400' }}">{{ $ijazahPending }}</div>
+                                    <div class="text-[10px] font-medium text-slate-500 mt-0.5">Diproses</div>
+                                </div>
+                                <div class="px-1">
+                                    <div class="text-sm font-extrabold {{ $ijazahProgress['revisions'] > 0 ? 'text-rose-600' : 'text-slate-400' }}">{{ $ijazahProgress['revisions'] }}</div>
+                                    <div class="text-[10px] font-medium {{ $ijazahProgress['revisions'] > 0 ? 'text-rose-600' : 'text-slate-500' }} mt-0.5">Revisi</div>
+                                </div>
+                                <div class="px-1">
+                                    <div class="text-sm font-extrabold {{ $ijazahRemaining > 0 ? 'text-slate-900' : 'text-slate-400' }}">{{ $ijazahRemaining }}</div>
+                                    <div class="text-[10px] font-medium text-slate-500 mt-0.5">Belum</div>
+                                </div>
+                            </div>
+                            <div class="mt-2.5 pt-2.5 border-t border-slate-200/70 flex items-center justify-between gap-2 text-[11px]">
+                                <span class="inline-flex items-center gap-1.5 font-medium {{ $ijazahProgress['revisions'] > 0 ? 'text-rose-600' : 'text-slate-600' }}">
+                                    <span class="w-1.5 h-1.5 rounded-full flex-shrink-0 {{ $student->isIjazahLocked() ? 'bg-emerald-500' : ($ijazahProgress['revisions'] > 0 ? 'bg-rose-500' : 'bg-slate-400') }}" aria-hidden="true"></span>
+                                    {{ $ijazahStatusLine }}
+                                </span>
+                            </div>
+                        </div>
+
+                        {{-- Desktop: Horizontal Hairline Ledger --}}
+                        <div class="hidden sm:flex items-center justify-between gap-2">
+                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 tabular-nums">
+                                <span class="text-slate-500">
+                                    Disetujui <strong class="ml-1 font-bold {{ $ijazahProgress['approved'] > 0 ? 'text-slate-900' : 'text-slate-400' }}">{{ $ijazahProgress['approved'] }}</strong>
+                                </span>
+                                <span class="w-px h-3 bg-slate-300/70" aria-hidden="true"></span>
+                                <span class="text-slate-500">
+                                    Diproses <strong class="ml-1 font-bold {{ $ijazahPending > 0 ? 'text-slate-900' : 'text-slate-400' }}">{{ $ijazahPending }}</strong>
+                                </span>
+                                <span class="w-px h-3 bg-slate-300/70" aria-hidden="true"></span>
+                                <span class="{{ $ijazahProgress['revisions'] > 0 ? 'text-rose-600 font-medium' : 'text-slate-500' }}">
+                                    Revisi <strong class="ml-1 font-bold {{ $ijazahProgress['revisions'] > 0 ? 'text-rose-600' : 'text-slate-400' }}">{{ $ijazahProgress['revisions'] }}</strong>
+                                </span>
+                                <span class="w-px h-3 bg-slate-300/70" aria-hidden="true"></span>
+                                <span class="text-slate-500">
+                                    Belum <strong class="ml-1 font-bold {{ $ijazahRemaining > 0 ? 'text-slate-900' : 'text-slate-400' }}">{{ $ijazahRemaining }}</strong>
+                                </span>
+                            </div>
+
+                            <span class="text-[11.5px] font-medium {{ $ijazahProgress['revisions'] > 0 ? 'text-rose-600' : 'text-slate-500' }}">
+                                {{ $ijazahStatusLine }}
+                            </span>
                         </div>
                     </div>
                 </div>
@@ -353,49 +345,149 @@
         </div>
     @endif
 
-    {{-- Bottom Compact 3-Step Flow Tray --}}
-    <div class="sp-tray space-y-2.5">
-        <div class="flex items-center justify-between px-1">
-            <span class="text-xs font-semibold text-zinc-800">Alur Pemberkasan</span>
-            <span class="text-[11px] font-medium text-zinc-500">Langkah {{ $activeStep }} / 3</span>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+    {{-- Bottom Row: 3-Step Flow Card + Featured Template Card --}}
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="sp-surface p-4 sm:p-5 lg:col-span-7 flex flex-col justify-between gap-4 sm:gap-5">
             @php
                 $flowSteps = [
-                    ['num' => 1, 'title' => 'Unggah Berkas', 'desc' => 'Lengkapi dokumen sesuai syarat tahap aktif.'],
-                    ['num' => 2, 'title' => 'Verifikasi Akademik', 'desc' => 'Pantau status review dan catatan revisi.'],
-                    ['num' => 3, 'title' => 'Ambil Ijazah', 'desc' => 'Unduh tanda terima PDF resmi untuk loket.'],
+                    ['num' => 1, 'title' => 'Profil Akun', 'desc' => 'Data diri & akun', 'done' => $profileDone],
+                    ['num' => 2, 'title' => 'Berkas Wisuda', 'desc' => 'Unggah syarat wisuda', 'done' => $profileDone && $wisudaDone],
+                    ['num' => 3, 'title' => 'Ambil Ijazah', 'desc' => 'Berkas & cetak PDF', 'done' => $profileDone && $wisudaDone && $ijazahDone],
                 ];
+                $stepTrackPercent = ($activeStep === 3 || $ijazahDone) ? 100 : ($activeStep === 2 ? 50 : 0);
             @endphp
-            @foreach($flowSteps as $step)
-                @php
-                    $isDone = $step['num'] < $activeStep || ($step['num'] === 3 && $receiptReady);
-                    $isCurrent = $step['num'] === $activeStep && !$isDone;
-                @endphp
-                <div class="sp-item p-3.5 space-y-1.5 {{ $isCurrent ? 'border-orange-300 ring-1 ring-orange-100' : '' }}">
-                    <div class="flex items-center justify-between gap-2">
-                        <div class="flex items-center gap-2 min-w-0">
-                            <span class="w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center flex-shrink-0 {{ $isDone ? 'bg-emerald-500 text-white' : ($isCurrent ? 'bg-[#FF4D00] text-white' : 'border border-zinc-300 text-zinc-500') }}">
+
+            <div class="flex items-center justify-between gap-2">
+                <h3 class="text-sm font-bold text-slate-900">Alur Pemberkasan</h3>
+                @if($ijazahDone)
+                    <span class="px-2.5 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] text-[10.5px] font-semibold tabular-nums">
+                        3 / 3 Selesai
+                    </span>
+                @else
+                    <span class="px-2.5 py-0.5 rounded-full bg-[#FFF3EC] text-[#EA580C] text-[10.5px] font-semibold tabular-nums">
+                        Langkah {{ $activeStep }} / 3
+                    </span>
+                @endif
+            </div>
+
+            {{-- Desktop / Tablet: Continuous Horizontal Progress Rail --}}
+            <div class="hidden sm:block relative pt-1">
+                {{-- Track Rail (center of col 1 to center of col 3) --}}
+                <div class="absolute top-[20px] left-[16.666%] right-[16.666%] h-[2px] bg-slate-200/80 rounded-full" aria-hidden="true">
+                    <div class="h-full rounded-full transition-all duration-500 {{ $ijazahDone ? 'bg-emerald-500' : 'bg-gradient-to-r from-emerald-500 to-[#FF4D00]' }}"
+                        style="width: {{ $stepTrackPercent }}%"></div>
+                </div>
+
+                <div class="relative z-10 grid grid-cols-3 gap-3 text-center">
+                    @foreach($flowSteps as $step)
+                        @php
+                            $isDone = $step['done'];
+                            $isCurrent = !$isDone && $step['num'] === $activeStep;
+                        @endphp
+                        <div class="flex flex-col items-center">
+                            <span class="w-8 h-8 rounded-full text-xs font-bold flex items-center justify-center transition-all {{ $isDone ? 'bg-emerald-500 text-white shadow-[0_4px_10px_-2px_rgba(16,185,129,0.4)]' : ($isCurrent ? 'bg-[#FF4D00] text-white shadow-[0_4px_14px_-2px_rgba(255,77,0,0.45)] ring-4 ring-[#FF4D00]/15' : 'bg-white border-2 border-slate-200 text-slate-400') }}">
                                 @if($isDone)
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.8">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
                                     </svg>
                                 @else
                                     {{ $step['num'] }}
                                 @endif
                             </span>
-                            <span class="text-xs font-semibold text-zinc-900 truncate">{{ $step['title'] }}</span>
+
+                            <div class="mt-3 space-y-0.5">
+                                <p class="text-[12.5px] font-bold leading-snug {{ $isCurrent || $isDone ? 'text-slate-900' : 'text-slate-400' }}">
+                                    {{ $step['title'] }}
+                                </p>
+                                <p class="text-[10.5px] font-semibold {{ $isDone ? 'text-emerald-600' : ($isCurrent ? 'text-[#EA580C]' : 'text-slate-400') }}">
+                                    {{ $isDone ? 'Selesai' : ($isCurrent ? 'Saat ini' : 'Berikutnya') }}
+                                </p>
+                                <p class="text-[11px] text-slate-500 leading-snug pt-0.5">{{ $step['desc'] }}</p>
+                            </div>
                         </div>
-                        @if($isCurrent)
-                            <span class="px-1.5 py-0.5 rounded-md bg-orange-50 text-[#FF4D00] text-[10px] font-semibold">Aktif</span>
-                        @elseif($isDone)
-                            <span class="px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[10px] font-semibold">Selesai</span>
-                        @endif
-                    </div>
-                    <p class="text-[11px] text-zinc-500 leading-relaxed pl-7">{{ $step['desc'] }}</p>
+                    @endforeach
                 </div>
-            @endforeach
+            </div>
+
+            {{-- Mobile: Vertical Tracking Rail --}}
+            <div class="sm:hidden space-y-0">
+                @foreach($flowSteps as $step)
+                    @php
+                        $isDone = $step['done'];
+                        $isCurrent = !$isDone && $step['num'] === $activeStep;
+                    @endphp
+                    <div class="relative flex items-start gap-3 {{ !$loop->last ? 'pb-4' : '' }}">
+                        @if(!$loop->last)
+                            <span class="absolute left-[13px] top-7 bottom-0 w-[2px] {{ $isDone ? 'bg-emerald-400' : 'border-l-2 border-dashed border-slate-200' }}" aria-hidden="true"></span>
+                        @endif
+
+                        <span class="relative z-10 w-7 h-7 rounded-full text-[11px] font-bold flex items-center justify-center flex-shrink-0 {{ $isDone ? 'bg-emerald-500 text-white' : ($isCurrent ? 'bg-[#FF4D00] text-white ring-4 ring-[#FF4D00]/15' : 'bg-white border-2 border-slate-200 text-slate-400') }}">
+                            @if($isDone)
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.8">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                                </svg>
+                            @else
+                                {{ $step['num'] }}
+                            @endif
+                        </span>
+
+                        <div class="flex-1 min-w-0 {{ $isCurrent ? 'rounded-xl bg-[#FFF8F4] border border-[#FF6A2B]/20 px-3 py-2 -mt-0.5' : 'pt-0.5' }}">
+                            <div class="flex items-center justify-between gap-2">
+                                <p class="text-xs font-bold {{ $isCurrent || $isDone ? 'text-slate-900' : 'text-slate-400' }}">{{ $step['title'] }}</p>
+                                <span class="text-[10px] font-semibold flex-shrink-0 {{ $isDone ? 'text-emerald-600' : ($isCurrent ? 'text-[#EA580C]' : 'text-slate-400') }}">
+                                    {{ $isDone ? 'Selesai' : ($isCurrent ? 'Saat ini' : 'Berikutnya') }}
+                                </span>
+                            </div>
+                            <p class="text-[11px] text-slate-500 mt-0.5 leading-snug">{{ $step['desc'] }}</p>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+
+        <div class="sp-surface p-4 sm:p-5 lg:col-span-5 flex flex-col gap-3.5">
+            <div class="flex items-center justify-between gap-2">
+                <h3 class="text-sm font-bold text-slate-900">Template &amp; Format Resmi</h3>
+                <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10.5px] font-semibold tabular-nums flex-shrink-0">
+                    {{ $templateDocs->count() }} file
+                </span>
+            </div>
+
+            @if($templateDocs->isNotEmpty())
+                <div class="rounded-xl border border-slate-200/70 bg-slate-50/60 divide-y divide-slate-200/60 overflow-hidden">
+                    @foreach($templateDocs->take(2) as $tpl)
+                        @php
+                            $ext = strtoupper(pathinfo($tpl->template_path, PATHINFO_EXTENSION) ?: 'FILE');
+                        @endphp
+                        <a href="{{ route('student.documents.template', $tpl) }}"
+                            class="group flex items-center justify-between gap-2.5 px-3 py-3 sm:py-2.5 hover:bg-white transition-colors">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="px-1.5 py-0.5 rounded bg-white border border-slate-200/80 font-mono text-[10px] font-bold text-slate-600 flex-shrink-0">
+                                    {{ $ext }}
+                                </span>
+                                <span class="text-xs font-semibold text-slate-700 group-hover:text-[#EA580C] truncate transition-colors">
+                                    {{ $tpl->name }}
+                                </span>
+                            </div>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-slate-400 group-hover:text-[#EA580C] flex-shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                            </svg>
+                        </a>
+                    @endforeach
+                </div>
+            @else
+                <div class="rounded-xl bg-slate-50/70 border border-slate-200/60 px-3.5 py-4 text-xs text-slate-500">
+                    Belum ada formulir template aktif untuk tahap Anda.
+                </div>
+            @endif
+
+            <div class="mt-auto pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                <span class="text-[11px] font-medium text-slate-400">PDF &amp; DOCX resmi FEB UNJ</span>
+                <a href="{{ route('student.templates') }}" class="text-xs font-bold text-[#EA580C] hover:text-[#C2410C] inline-flex items-center gap-1 transition-colors whitespace-nowrap">
+                    <span>Lihat Semua</span>
+                    <span aria-hidden="true">&rarr;</span>
+                </a>
+            </div>
         </div>
     </div>
 </div>

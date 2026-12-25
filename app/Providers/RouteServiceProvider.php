@@ -37,7 +37,10 @@ class RouteServiceProvider extends ServiceProvider
         RateLimiter::for('student-login', function (Request $request) {
             $nim = strtolower(trim((string) $request->input('nim', '')));
 
-            return Limit::perMinute(6)->by($nim . '|' . $request->ip());
+            return [
+                Limit::perMinute(6)->by($nim . '|' . $request->ip()),
+                Limit::perMinute(25)->by('student-login-ip:' . $request->ip()),
+            ];
         });
 
         RateLimiter::for('student-portal', function (Request $request) {

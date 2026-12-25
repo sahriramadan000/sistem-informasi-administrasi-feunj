@@ -9,6 +9,7 @@ use App\Models\StudentSubmission;
 use App\Services\ErrorTrackingService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -50,11 +51,17 @@ class StudentPortalController extends Controller
             }
         }
 
+        $templateDocs = $activeStageDocs
+            ->unique('id')
+            ->filter(fn (RequirementDocument $doc) => !empty($doc->template_path))
+            ->values();
+
         return view('student_portal.dashboard', compact(
             'student',
             'wisudaProgress',
             'ijazahProgress',
-            'revisions'
+            'revisions',
+            'templateDocs'
         ));
     }
 
@@ -193,7 +200,7 @@ class StudentPortalController extends Controller
             }
             $fieldRules = [!empty($field['required']) ? 'required' : 'nullable'];
             if (($field['type'] ?? 'text') === 'url') {
-                $fieldRules[] = 'url';
+                $fieldRules[] = 'url:http,https';
                 $fieldRules[] = 'max:500';
             } elseif (($field['type'] ?? 'text') === 'date') {
                 $fieldRules[] = 'date';
@@ -208,19 +215,23 @@ class StudentPortalController extends Controller
 
         $validated = $request->validate($rules, $messages);
 
+        $tempPath = null;
+
         try {
             // Simpan cepat ke temp lokal (akan disinkronkan ke Google Drive via Queue)
             $file = $request->file('file');
-            $ext = strtolower($file->getClientOriginalExtension());
-            $safeFilename = Str::slug($document->code) . '_' . $student->nim . '_' . time() . '.' . $ext;
-            $tempPath = $file->storeAs("graduation_temp/{$student->id}", $safeFilename, 'local');
+            $detectedExt = strtolower((string) $file->extension());
+            $clientExt = strtolower((string) $file->getClientOriginalExtension());
+            $ext = ($detectedExt !== '' && !in_array($detectedExt, $blockedMimes, true))
+                ? $detectedExt
+                : (($clientExt !== '' && !in_array($clientExt, $blockedMimes, true)) ? $clientExt : 'bin');
 
-            // Hapus file temp lokal lama jika mahasiswa melakukan re-upload sebelum sempat tersync
-            if ($existing && $existing->local_temp_path && Storage::disk('local')->exists($existing->local_temp_path)) {
-                Storage::disk('local')->delete($existing->local_temp_path);
+            if (in_array($ext, $blockedMimes, true)) {
+                return back()->with('error', 'Format file tidak diizinkan demi keamanan.');
             }
 
-            $wasRevision = $existing && $existing->softcopy_status === StudentSubmission::SOFTCOPY_REVISION;
+            $safeFilename = Str::slug($document->code) . '_' . $student->nim . '_' . Str::uuid()->toString() . '.' . $ext;
+            $tempPath = $file->storeAs("graduation_temp/{$student->id}", $safeFilename, 'local');
 
             $metadata = [];
             foreach ($metaFields as $field) {
@@ -230,34 +241,83 @@ class StudentPortalController extends Controller
                 }
             }
 
-            $submission = StudentSubmission::updateOrCreate(
-                [
-                    'student_id' => $student->id,
-                    'requirement_document_id' => $document->id,
-                ],
-                [
-                    'local_temp_path' => $tempPath,
-                    'original_filename' => $file->getClientOriginalName(),
-                    'file_size' => $file->getSize(),
-                    'mime_type' => $file->getMimeType(),
-                    'sync_status' => StudentSubmission::SYNC_PENDING,
-                    'sync_attempts' => 0,
-                    'sync_error' => null,
-                    'metadata' => !empty($metadata) ? $metadata : null,
-                    'softcopy_status' => $wasRevision
-                        ? StudentSubmission::SOFTCOPY_RESUBMITTED
-                        : StudentSubmission::SOFTCOPY_PENDING,
-                    'softcopy_note' => $wasRevision ? null : ($existing?->softcopy_note),
-                    'is_signed' => false,
-                    'uploaded_at' => now(),
-                ]
-            );
+            $oldLocalTemp = null;
+            $wasRevision = false;
+            $rejectionMessage = null;
+
+            DB::transaction(function () use (
+                $student,
+                $document,
+                $file,
+                $tempPath,
+                $metadata,
+                &$oldLocalTemp,
+                &$wasRevision,
+                &$rejectionMessage
+            ) {
+                /** @var Student $lockedStudent */
+                $lockedStudent = Student::whereKey($student->id)->lockForUpdate()->firstOrFail();
+
+                if ($this->isDocumentLockedForStudent($lockedStudent, $document)) {
+                    $rejectionMessage = 'Tahap pemberkasan untuk dokumen ini sudah disahkan & dikunci oleh Admin.';
+                    return;
+                }
+
+                $lockedExisting = StudentSubmission::where('student_id', $lockedStudent->id)
+                    ->where('requirement_document_id', $document->id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($lockedExisting && $lockedExisting->softcopy_status === StudentSubmission::SOFTCOPY_APPROVED) {
+                    $rejectionMessage = 'Dokumen ini sudah berstatus Sesuai (Disetujui) dan tidak dapat diubah.';
+                    return;
+                }
+
+                $oldLocalTemp = $lockedExisting?->local_temp_path;
+                $wasRevision = $lockedExisting && $lockedExisting->softcopy_status === StudentSubmission::SOFTCOPY_REVISION;
+
+                StudentSubmission::updateOrCreate(
+                    [
+                        'student_id' => $lockedStudent->id,
+                        'requirement_document_id' => $document->id,
+                    ],
+                    [
+                        'local_temp_path' => $tempPath,
+                        'original_filename' => $file->getClientOriginalName(),
+                        'file_size' => $file->getSize(),
+                        'mime_type' => $file->getMimeType(),
+                        'sync_status' => StudentSubmission::SYNC_PENDING,
+                        'sync_attempts' => 0,
+                        'sync_error' => null,
+                        'metadata' => !empty($metadata) ? $metadata : null,
+                        'softcopy_status' => $wasRevision
+                            ? StudentSubmission::SOFTCOPY_RESUBMITTED
+                            : StudentSubmission::SOFTCOPY_PENDING,
+                        'softcopy_note' => $wasRevision ? null : ($lockedExisting?->softcopy_note),
+                        'is_signed' => false,
+                        'uploaded_at' => now(),
+                    ]
+                );
+
+                // Perbarui status tahap mahasiswa agar masuk antrean Review / Review Ulang di Admin
+                $this->refreshStudentStageStatus($lockedStudent, $document, $wasRevision);
+            });
+
+            if ($rejectionMessage !== null) {
+                if ($tempPath && Storage::disk('local')->exists($tempPath)) {
+                    Storage::disk('local')->delete($tempPath);
+                }
+
+                return back()->with('error', $rejectionMessage);
+            }
+
+            // Hapus file temp lokal lama setelah transaksi sukses jika path berbeda
+            if ($oldLocalTemp && $oldLocalTemp !== $tempPath && Storage::disk('local')->exists($oldLocalTemp)) {
+                Storage::disk('local')->delete($oldLocalTemp);
+            }
 
             // Upload mahasiswa cukup disimpan di server lokal; background scheduler per 1 menit
             // (graduation:sync-drive) akan mengecek & mengantrekan sinkronisasi ke Google Drive.
-
-            // Perbarui status tahap mahasiswa agar masuk antrean Review / Review Ulang di Admin
-            $this->refreshStudentStageStatus($student, $document, $wasRevision);
 
             return back()->with(
                 'success',
@@ -266,6 +326,10 @@ class StudentPortalController extends Controller
                     : "Dokumen \"{$document->name}\" berhasil diunggah dan menunggu verifikasi Admin."
             );
         } catch (\Throwable $e) {
+            if ($tempPath && Storage::disk('local')->exists($tempPath)) {
+                Storage::disk('local')->delete($tempPath);
+            }
+
             $errorId = ErrorTrackingService::logError($e, 'StudentPortalController.uploadSubmission', [
                 'portal' => 'student',
                 'student_id' => $student->id,
@@ -314,10 +378,14 @@ class StudentPortalController extends Controller
         }
 
         if ($submission->local_temp_path && Storage::disk('local')->exists($submission->local_temp_path)) {
-            return Storage::disk('local')->response(
+            $response = Storage::disk('local')->response(
                 $submission->local_temp_path,
                 $submission->original_filename ?: basename($submission->local_temp_path)
             );
+            $response->headers->set('X-Content-Type-Options', 'nosniff');
+            $response->headers->set('Content-Security-Policy', "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; frame-ancestors 'self';");
+
+            return $response;
         }
 
         abort(404, 'Berkas dokumen tidak ditemukan.');
@@ -332,28 +400,60 @@ class StudentPortalController extends Controller
         /** @var Student $student */
         $student = Auth::guard('student')->user();
 
-        $wisudaTemplates = $student->canAccessWisuda()
-            ? RequirementDocument::active()
-                ->forStage(RequirementDocument::STAGE_WISUDA)
-                ->whereNotNull('template_path')
-                ->orderedForStage(RequirementDocument::STAGE_WISUDA)
-                ->get()
-            : collect();
+        $templates = collect();
 
-        $ijazahTemplates = $student->canAccessIjazah()
-            ? RequirementDocument::active()
-                ->forStage(RequirementDocument::STAGE_IJAZAH)
-                ->whereNotNull('template_path')
-                ->orderedForStage(RequirementDocument::STAGE_IJAZAH)
-                ->get()
-            : collect();
+        if ($student->canAccessWisuda()) {
+            $templates = $templates->merge(
+                RequirementDocument::active()
+                    ->forStage(RequirementDocument::STAGE_WISUDA)
+                    ->whereNotNull('template_path')
+                    ->orderedForStage(RequirementDocument::STAGE_WISUDA)
+                    ->get()
+            );
+        }
 
-        return view('student_portal.templates', compact('student', 'wisudaTemplates', 'ijazahTemplates'));
+        if ($student->canAccessIjazah()) {
+            $templates = $templates->merge(
+                RequirementDocument::active()
+                    ->forStage(RequirementDocument::STAGE_IJAZAH)
+                    ->whereNotNull('template_path')
+                    ->orderedForStage(RequirementDocument::STAGE_IJAZAH)
+                    ->get()
+            );
+        }
+
+        $templates = $templates->unique('id')->values();
+
+        return view('student_portal.templates', compact('student', 'templates'));
+    }
+
+    public function previewDocumentTemplate(RequirementDocument $document)
+    {
+        /** @var Student $student */
+        $student = Auth::guard('student')->user();
+        $this->authorizeTemplateAccess($student, $document);
+
+        if (!$document->template_path || !Storage::disk('local')->exists($document->template_path)) {
+            abort(404, 'Template dokumen tidak ditemukan.');
+        }
+
+        $response = Storage::disk('local')->response(
+            $document->template_path,
+            $document->template_original_name ?: basename($document->template_path)
+        );
+        $response->headers->set('X-Content-Type-Options', 'nosniff');
+        $response->headers->set('Content-Security-Policy', "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; frame-ancestors 'self';");
+
+        return $response;
     }
 
     public function downloadDocumentTemplate(RequirementDocument $document)
     {
-        if (!$document->is_active || !$document->template_path || !Storage::disk('local')->exists($document->template_path)) {
+        /** @var Student $student */
+        $student = Auth::guard('student')->user();
+        $this->authorizeTemplateAccess($student, $document);
+
+        if (!$document->template_path || !Storage::disk('local')->exists($document->template_path)) {
             abort(404, 'Template dokumen tidak ditemukan.');
         }
 
@@ -371,30 +471,40 @@ class StudentPortalController extends Controller
         /** @var Student $student */
         $student = Auth::guard('student')->user();
         $student->load(['studyProgram', 'graduationPeriod']);
+        $canEditEntryType = $this->canStudentEditEntryType($student);
 
-        return view('student_portal.profile', compact('student'));
+        return view('student_portal.profile', compact('student', 'canEditEntryType'));
     }
 
     public function updateProfile(Request $request)
     {
         /** @var Student $student */
         $student = Auth::guard('student')->user();
+        $canEditEntryType = $this->canStudentEditEntryType($student);
 
-        $validated = $request->validate([
+        $rules = [
             'phone' => 'required|string|min:9|max:25',
             'gender' => ['required', Rule::in(['L', 'P'])],
-            'entry_type' => ['required', Rule::in(['reguler', 'rpl', 'pindahan'])],
             'email' => 'nullable|email|max:150',
             'thesis_title' => 'nullable|string|max:500',
-        ]);
+        ];
+        if ($canEditEntryType) {
+            $rules['entry_type'] = ['required', Rule::in(['reguler', 'rpl', 'pindahan'])];
+        }
 
-        $student->update([
+        $validated = $request->validate($rules);
+
+        $updateData = [
             'phone' => trim($validated['phone']),
             'gender' => $validated['gender'],
-            'entry_type' => $validated['entry_type'],
             'email' => !empty($validated['email']) ? trim($validated['email']) : null,
             'thesis_title' => !empty($validated['thesis_title']) ? trim($validated['thesis_title']) : null,
-        ]);
+        ];
+        if ($canEditEntryType) {
+            $updateData['entry_type'] = $validated['entry_type'];
+        }
+
+        $student->update($updateData);
 
         return back()->with('success', 'Profil Anda berhasil diperbarui.');
     }
@@ -428,7 +538,29 @@ class StudentPortalController extends Controller
             'must_change_password' => false,
         ]);
 
+        $request->session()->regenerate();
+
         return back()->with('success', 'Password berhasil diperbarui.');
+    }
+
+    private function canStudentEditEntryType(Student $student): bool
+    {
+        return !$student->isWisudaLocked()
+            && !$student->isIjazahLocked()
+            && !$student->submissions()->exists();
+    }
+
+    private function authorizeTemplateAccess(Student $student, RequirementDocument $document): void
+    {
+        $stageAllowed = match ($document->stage) {
+            RequirementDocument::STAGE_WISUDA => $student->canAccessWisuda(),
+            RequirementDocument::STAGE_IJAZAH => $student->canAccessIjazah(),
+            default => $student->canAccessWisuda() || $student->canAccessIjazah(),
+        };
+
+        if (!$document->is_active || !$stageAllowed || !$document->isApplicableFor($student)) {
+            abort(403, 'Template dokumen ini tidak berlaku untuk akun Anda.');
+        }
     }
 
     private function getApplicableDocuments(Student $student, string $stage)

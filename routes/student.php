@@ -48,6 +48,9 @@ Route::middleware(['auth:student', 'student.active', 'student.profile', 'throttl
 
     // Pusat Unduhan Template Dokumen (sumber tunggal dari Master Jenis Dokumen)
     Route::get('/templates', [StudentPortalController::class, 'templates'])->name('templates');
+    Route::get('/documents/{document}/template/preview', [StudentPortalController::class, 'previewDocumentTemplate'])
+        ->middleware('throttle:student-download')
+        ->name('documents.template.preview');
     Route::get('/documents/{document}/template', [StudentPortalController::class, 'downloadDocumentTemplate'])
         ->middleware('throttle:student-download')
         ->name('documents.template');
