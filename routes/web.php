@@ -221,6 +221,9 @@ Route::prefix('graduation')->name('graduation.')->middleware(['auth'])->group(fu
     Route::get('/studio/submissions/{submission}', [GraduationSigningStudioController::class, 'show'])->name('studio.show');
     Route::get('/studio/submissions/{submission}/source', [GraduationSigningStudioController::class, 'sourceFile'])->name('studio.source');
     Route::get('/studio/signature-preview/{signatory}', [GraduationSigningStudioController::class, 'previewSignature'])->name('studio.signature-preview');
+    Route::post('/studio/quick-asset', [GraduationSigningStudioController::class, 'uploadQuickAsset'])
+        ->middleware('throttle:graduation-heavy')
+        ->name('studio.quick-asset');
     Route::post('/studio/submissions/{submission}/stamp', [GraduationSigningStudioController::class, 'stampPage'])
         ->middleware('throttle:graduation-heavy')
         ->name('studio.stamp');

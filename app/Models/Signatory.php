@@ -41,7 +41,7 @@ class Signatory extends Model
      */
     public function canUserUseSignature(?User $user): bool
     {
-        if (!$user || !$user->canAccessAnyStudio()) {
+        if (!$user || (!$user->canAccessAnyStudio() && !$user->canAccessGraduation())) {
             return false;
         }
 

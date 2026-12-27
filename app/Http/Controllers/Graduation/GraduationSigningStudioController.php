@@ -8,6 +8,7 @@ use App\Models\CertificateStamp;
 use App\Models\Signatory;
 use App\Models\StudentSubmission;
 use App\Services\AuditLogService;
+use App\Services\ErrorTrackingService;
 use App\Services\GoogleDriveService;
 use App\Services\GraduationDriveService;
 use App\Services\SecureSignatureService;
@@ -40,29 +41,165 @@ class GraduationSigningStudioController extends Controller
      */
     public function show(StudentSubmission $submission)
     {
-        $submission->load(['student.studyProgram', 'student.graduationPeriod', 'document.defaultSignatory']);
+        $submission->load(['student.studyProgram', 'student.graduationPeriod', 'document.defaultSignatory.allowedSignatureUsers']);
 
         if (!$submission->local_temp_path && !$submission->gdrive_file_id) {
             return back()->with('error', 'Berkas dokumen mahasiswa belum tersedia untuk ditandatangani.');
         }
 
-        $user = auth()->user();
-        $signatories = Signatory::with('allowedSignatureUsers')
-            ->where('is_active', true)
-            ->orderBy('name')
-            ->get()
-            ->filter(fn (Signatory $s) => $s->canUserUseSignature($user) && $s->getAbsoluteSignaturePath() && File::exists($s->getAbsoluteSignaturePath()))
-            ->values();
+        $defaultSignatory = $submission->document?->defaultSignatory;
+        $defaultSignatoryId = $defaultSignatory?->id;
 
-        $stamps = CertificateStamp::where('is_active', true)->orderBy('name')->get();
-        $defaultSignatoryId = $submission->document?->default_signatory_id;
+        $signatories = Signatory::active()
+            ->with('allowedSignatureUsers')
+            ->orderByRaw('CASE WHEN id = ? THEN 0 ELSE 1 END', [$defaultSignatoryId ?? 0])
+            ->orderBy('name')
+            ->get();
+
+        $stamps = CertificateStamp::active()->orderBy('name')->get();
 
         return view('graduation.studio.sign', compact(
             'submission',
             'signatories',
             'stamps',
+            'defaultSignatory',
             'defaultSignatoryId'
         ));
+    }
+
+    /**
+     * Upload cepat aset TTD (nama + file saja) atau Stempel langsung dari Studio TTD Dokumen.
+     */
+    public function uploadQuickAsset(Request $request)
+    {
+        $validated = $request->validate([
+            'asset_type' => 'required|in:signature,stamp',
+            'name' => 'required|string|max:150',
+            'signatory_id' => 'nullable|exists:signatories,id',
+            'default_opacity' => 'nullable|integer|min:10|max:100',
+            'asset_file' => 'required|image|mimes:png,webp,jpg,jpeg|max:15360',
+        ], [
+            'name.required' => 'Nama pemilik TTD atau nama stempel wajib diisi.',
+            'asset_file.required' => 'Pilih gambar berkas terlebih dahulu.',
+            'asset_file.mimes' => 'Format file harus PNG, WEBP, JPG, atau JPEG.',
+            'asset_file.max' => 'Ukuran gambar maksimal 15 MB.',
+        ]);
+
+        $type = $validated['asset_type'];
+        $cleanName = trim($validated['name']);
+        $signatory = null;
+
+        if ($type === 'signature' && !empty($validated['signatory_id'])) {
+            $signatory = Signatory::with('allowedSignatureUsers')->findOrFail($validated['signatory_id']);
+            if (!$signatory->canUserUseSignature(auth()->user())) {
+                abort(403, 'Anda tidak memiliki izin mengubah spesimen TTD pejabat ini.');
+            }
+        }
+
+        try {
+            $file = $request->file('asset_file');
+            $guessedExt = strtolower((string) ($file->guessExtension() ?: $file->extension() ?: 'png'));
+            $ext = in_array($guessedExt, ['png', 'webp', 'jpg', 'jpeg'], true) ? $guessedExt : 'png';
+
+            if ($type === 'signature') {
+                $slug = Str::slug($signatory?->code ?: $cleanName) ?: 'ttd';
+                $dir = storage_path('app/private/signatures');
+                if (!File::isDirectory($dir)) {
+                    File::makeDirectory($dir, 0755, true);
+                }
+
+                $filename = "ttd_{$slug}_" . Str::uuid()->toString() . ".{$ext}";
+                $file->move($dir, $filename);
+                $relativePath = "private/signatures/{$filename}";
+
+                if ($signatory) {
+                    $oldPath = $signatory->getAbsoluteSignaturePath();
+                    $signatory->update(['signature_path' => $relativePath]);
+                    if ($oldPath && File::exists($oldPath)) {
+                        File::delete($oldPath);
+                    }
+
+                    AuditLogService::log('update', 'Signatory', $signatory->id, [
+                        'action' => 'graduation_studio_signature_uploaded',
+                        'signature_path' => $relativePath,
+                    ]);
+                } else {
+                    $code = 'TTD-' . strtoupper(Str::limit(Str::slug($cleanName) ?: 'SIG', 12, '')) . '-' . strtoupper(Str::random(4));
+                    $signatory = Signatory::create([
+                        'code' => $code,
+                        'name' => $cleanName,
+                        'position' => 'TTD Dokumen',
+                        'nip' => null,
+                        'signature_path' => $relativePath,
+                        'restrict_signature_access' => false,
+                        'is_active' => true,
+                    ]);
+
+                    AuditLogService::log('create', 'Signatory', $signatory->id, [
+                        'action' => 'graduation_studio_signature_created',
+                        'name' => $signatory->name,
+                        'signature_path' => $relativePath,
+                    ]);
+                }
+
+                return response()->json([
+                    'success' => true,
+                    'message' => "TTD \"{$signatory->name}\" berhasil disimpan aman di server & siap ditempel.",
+                    'asset' => [
+                        'type' => 'signature',
+                        'signatory_id' => $signatory->id,
+                        'name' => $signatory->name,
+                        'position' => $signatory->position,
+                        'url' => route('graduation.studio.signature-preview', $signatory) . '?v=' . time(),
+                        'default_opacity' => 100,
+                    ],
+                ]);
+            }
+
+            // Upload Stamp (konsisten dengan Studio Sertifikat)
+            $dir = public_path('uploads/certificates/stamps');
+            if (!File::isDirectory($dir)) {
+                File::makeDirectory($dir, 0755, true);
+            }
+
+            $slug = Str::slug($cleanName) ?: 'stempel';
+            $filename = "stamp_{$slug}_" . time() . '_' . Str::random(6) . ".{$ext}";
+            $file->move($dir, $filename);
+            $relativePath = "uploads/certificates/stamps/{$filename}";
+
+            $stamp = CertificateStamp::create([
+                'name' => $cleanName,
+                'code' => strtoupper(Str::limit($slug, 15, '')),
+                'file_path' => $relativePath,
+                'default_opacity' => (int) ($validated['default_opacity'] ?? 88),
+                'is_active' => true,
+            ]);
+
+            AuditLogService::log('create', 'CertificateStamp', $stamp->id, [
+                'action' => 'graduation_studio_stamp_uploaded',
+                'name' => $stamp->name,
+                'file_path' => $relativePath,
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => "Stempel \"{$stamp->name}\" berhasil ditambahkan ke galeri.",
+                'asset' => [
+                    'id' => $stamp->id,
+                    'type' => 'stamp',
+                    'name' => $stamp->name,
+                    'url' => $stamp->file_url,
+                    'default_opacity' => $stamp->default_opacity,
+                ],
+            ]);
+        } catch (\Throwable $e) {
+            $errorId = ErrorTrackingService::logError($e, 'GraduationSigningStudioController.uploadQuickAsset');
+
+            return response()->json([
+                'success' => false,
+                'message' => "Gagal mengunggah aset (Kode Error: {$errorId}).",
+            ], 500);
+        }
     }
 
     /**
@@ -158,7 +295,7 @@ class GraduationSigningStudioController extends Controller
                 'rotation' => (float) ($item['rotation'] ?? 0),
                 'opacity' => (int) ($item['opacity'] ?? 100),
                 'removeBg' => (bool) ($item['removeBg'] ?? false),
-                'bgThreshold' => 225,
+                'bgThreshold' => (int) ($item['bgThreshold'] ?? 225),
             ];
         }
 
@@ -182,13 +319,16 @@ class GraduationSigningStudioController extends Controller
     ) {
         $validated = $request->validate([
             'signed_file' => 'required|file|mimes:pdf,png,jpg,jpeg|max:15360',
-            'signatory_id' => 'required|exists:signatories,id',
+            'signatory_id' => 'nullable|exists:signatories,id',
             'auto_approve' => 'nullable|boolean',
         ]);
 
-        $signatory = Signatory::with('allowedSignatureUsers')->findOrFail($validated['signatory_id']);
-        if (!$signatory->canUserUseSignature(auth()->user())) {
-            return response()->json(['message' => 'Anda tidak memiliki izin menggunakan TTD pejabat ini.'], 403);
+        $signatory = null;
+        if (!empty($validated['signatory_id'])) {
+            $signatory = Signatory::with('allowedSignatureUsers')->findOrFail($validated['signatory_id']);
+            if (!$signatory->canUserUseSignature(auth()->user())) {
+                return response()->json(['message' => 'Anda tidak memiliki izin menggunakan TTD pejabat ini.'], 403);
+            }
         }
 
         $submission->loadMissing(['student', 'document']);
@@ -197,7 +337,7 @@ class GraduationSigningStudioController extends Controller
         $ext = strtolower($file->getClientOriginalExtension() ?: 'pdf');
         $baseName = pathinfo($submission->original_filename ?: ($submission->document->code . '.pdf'), PATHINFO_FILENAME);
         $newOriginalName = $baseName . '_TTD.' . $ext;
-        $safeFilename = Str::slug($submission->document->code) . '_' . $submission->student->nim . '_signed_' . time() . '.' . $ext;
+        $safeFilename = Str::slug($submission->document->code) . '_' . $submission->student->nim . '_signed_' . Str::uuid()->toString() . '.' . $ext;
 
         $oldLocalTemp = $submission->local_temp_path;
         $tempPath = $file->storeAs("graduation_temp/{$submission->student_id}", $safeFilename, 'local');
@@ -216,7 +356,7 @@ class GraduationSigningStudioController extends Controller
             'sync_error' => null,
             'is_signed' => true,
             'signed_by' => auth()->id(),
-            'signatory_id' => $signatory->id,
+            'signatory_id' => $signatory?->id ?? $submission->signatory_id,
             'signed_at' => now(),
         ];
 
@@ -245,7 +385,7 @@ class GraduationSigningStudioController extends Controller
         AuditLogService::log('sign_graduation_document', 'StudentSubmission', $submission->id, [
             'student_nim' => $submission->student->nim,
             'document' => $submission->document->code,
-            'signatory_id' => $signatory->id,
+            'signatory_id' => $signatory?->id,
             'synced_now' => $syncedNow,
         ]);
 
