@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\RequirementDocument;
 use App\Models\Student;
 use App\Models\StudentSubmission;
+use App\Models\StudioLetterhead;
 use App\Services\ErrorTrackingService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -358,7 +359,16 @@ class StudentPortalController extends Controller
         $documents = $this->getApplicableDocuments($student, RequirementDocument::STAGE_IJAZAH);
         $submissions = $student->submissions()->get()->keyBy('requirement_document_id');
 
-        return view('student_portal.ijazah_receipt', compact('student', 'documents', 'submissions'));
+        $receiptLetterhead = StudioLetterhead::getActiveReceiptLetterhead();
+        $receiptLetterheadMode = $receiptLetterhead?->getReceiptLayoutMode();
+
+        return view('student_portal.ijazah_receipt', compact(
+            'student',
+            'documents',
+            'submissions',
+            'receiptLetterhead',
+            'receiptLetterheadMode'
+        ));
     }
 
     /**

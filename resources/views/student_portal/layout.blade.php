@@ -363,9 +363,9 @@
                             @php
                                 $navItems = [
                                     ['route' => 'student.dashboard', 'label' => 'Beranda', 'icon' => 'home', 'show' => true],
+                                    ['route' => 'student.templates', 'label' => 'Template', 'icon' => 'template', 'show' => true],
                                     ['route' => 'student.wisuda', 'label' => 'Berkas Wisuda', 'icon' => 'wisuda', 'show' => $studentUser->canAccessWisuda()],
                                     ['route' => 'student.ijazah', 'label' => 'Ijazah', 'icon' => 'ijazah', 'show' => $studentUser->canAccessIjazah()],
-                                    ['route' => 'student.templates', 'label' => 'Template', 'icon' => 'template', 'show' => true],
                                 ];
                             @endphp
                             @foreach($navItems as $item)
@@ -525,9 +525,9 @@
         @php
             $mobileTabs = [
                 ['route' => 'student.dashboard', 'label' => 'Beranda', 'icon' => 'home', 'show' => true],
+                ['route' => 'student.templates', 'label' => 'Template', 'icon' => 'template', 'show' => true],
                 ['route' => 'student.wisuda', 'label' => 'Wisuda', 'icon' => 'wisuda', 'show' => $studentUser->canAccessWisuda()],
                 ['route' => 'student.ijazah', 'label' => 'Ijazah', 'icon' => 'ijazah', 'show' => $studentUser->canAccessIjazah()],
-                ['route' => 'student.templates', 'label' => 'Template', 'icon' => 'template', 'show' => true],
                 ['route' => 'student.profile', 'label' => 'Profil', 'icon' => 'profile', 'show' => true],
             ];
             $visibleTabs = array_filter($mobileTabs, fn ($t) => $t['show']);

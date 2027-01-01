@@ -13,8 +13,10 @@ use App\Models\StudyProgram;
 use App\Services\AuditLogService;
 use App\Services\ErrorTrackingService;
 use App\Services\GraduationDriveService;
+use App\Services\GraduationReceiptCodeService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Facades\Excel;
@@ -480,15 +482,22 @@ class GraduationVerificationController extends Controller
             return back()->with('error', 'Belum dapat difinalisasi: masih ada dokumen wajib Pengambilan Ijazah yang belum disetujui.');
         }
 
-        $receiptCode = $student->ijazah_receipt_code
-            ?: sprintf('TTI-%s-%06d', now()->format('Y'), $student->id);
+        $finalizedAt = now();
+        $receiptCode = DB::transaction(function () use ($student, $finalizedAt) {
+            $lockedStudent = Student::where('id', $student->id)->lockForUpdate()->firstOrFail();
+            $code = app(GraduationReceiptCodeService::class)->generateForStudent($lockedStudent, $finalizedAt);
 
-        $student->update([
-            'ijazah_status' => Student::IJAZAH_VERIFIED_DONE,
-            'ijazah_finalized_at' => now(),
-            'ijazah_finalized_by' => auth()->id(),
-            'ijazah_receipt_code' => $receiptCode,
-        ]);
+            $lockedStudent->update([
+                'ijazah_status' => Student::IJAZAH_VERIFIED_DONE,
+                'ijazah_finalized_at' => $finalizedAt,
+                'ijazah_finalized_by' => auth()->id(),
+                'ijazah_receipt_code' => $code,
+            ]);
+
+            return $code;
+        });
+
+        $student->refresh();
 
         AuditLogService::log('finalize_ijazah', 'Student', $student->id, [
             'nim' => $student->nim,

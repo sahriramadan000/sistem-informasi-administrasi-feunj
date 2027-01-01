@@ -16,6 +16,7 @@ use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\GoogleDriveSettingController;
 use App\Http\Controllers\CertificateStudioController;
 use App\Http\Controllers\Master\CertificateStampController;
+use App\Http\Controllers\Master\StudioLetterheadController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ModuleSwitcherController;
 use App\Http\Controllers\Master\EducationLevelController;
@@ -95,6 +96,8 @@ Route::prefix('master')->name('master.')->group(function () {
     
     Route::resource('signatories', SignatoryController::class);
     Route::resource('certificate-stamps', CertificateStampController::class)->except(['create', 'edit', 'show']);
+    Route::resource('studio-letterheads', StudioLetterheadController::class)->except(['create', 'edit', 'show']);
+    Route::post('studio-letterheads/{studioLetterhead}/toggle-receipt-default', [StudioLetterheadController::class, 'toggleReceiptDefault'])->name('studio-letterheads.toggle-receipt-default');
     Route::resource('letter-purposes', LetterPurposeController::class);
     Route::resource('rooms', RoomController::class);
     Route::resource('room-groups', \App\Http\Controllers\Master\RoomGroupController::class);
