@@ -30,6 +30,7 @@ use App\Http\Controllers\ToolsController;
 use App\Http\Controllers\InternController;
 use App\Http\Controllers\LinkHubController;
 use App\Http\Controllers\PublicLinkHubController;
+use App\Http\Controllers\PersistentMediaController;
 use App\Http\Controllers\Graduation\GraduationDashboardController;
 use App\Http\Controllers\Graduation\GraduationPeriodController;
 use App\Http\Controllers\Graduation\StudyProgramController;
@@ -182,6 +183,11 @@ Route::prefix('link-hub')->name('link-hub.')->middleware(['auth'])->group(functi
     Route::delete('/{linkPage}/items/{linkItem}', [LinkHubController::class, 'destroyItem'])->name('items.destroy');
     Route::post('/{linkPage}/items/reorder', [LinkHubController::class, 'reorderItems'])->name('items.reorder');
 });
+
+// Media unggahan persisten (Kop Surat, Stempel, TTD sementara, Avatar/Cover Link Hub)
+Route::get('/media/persistent/{path}', [PersistentMediaController::class, 'show'])
+    ->where('path', '.*')
+    ->name('media.persistent');
 
 // Halaman Publik Link Hub (Tanpa Login)
 Route::get('/l/{slug}', [PublicLinkHubController::class, 'show'])

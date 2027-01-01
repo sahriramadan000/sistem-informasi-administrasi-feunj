@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use App\Support\PersistentMedia;
 
 /**
  * Model CertificateStamp untuk master data stempel digital sertifikat.
@@ -38,6 +39,6 @@ class CertificateStamp extends Model
      */
     public function getFileUrlAttribute(): string
     {
-        return asset($this->file_path);
+        return PersistentMedia::publicUrl($this->file_path) ?? '';
     }
 }

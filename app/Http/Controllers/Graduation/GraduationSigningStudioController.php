@@ -9,6 +9,7 @@ use App\Models\Signatory;
 use App\Models\StudentSubmission;
 use App\Services\AuditLogService;
 use App\Services\ErrorTrackingService;
+use App\Support\PersistentMedia;
 use App\Services\GoogleDriveService;
 use App\Services\GraduationDriveService;
 use App\Services\SecureSignatureService;
@@ -157,15 +158,9 @@ class GraduationSigningStudioController extends Controller
             }
 
             // Upload Stamp (konsisten dengan Studio Sertifikat)
-            $dir = public_path('uploads/certificates/stamps');
-            if (!File::isDirectory($dir)) {
-                File::makeDirectory($dir, 0755, true);
-            }
-
             $slug = Str::slug($cleanName) ?: 'stempel';
             $filename = "stamp_{$slug}_" . time() . '_' . Str::random(6) . ".{$ext}";
-            $file->move($dir, $filename);
-            $relativePath = "uploads/certificates/stamps/{$filename}";
+            $relativePath = PersistentMedia::storeUploadedFile($file, 'certificates/stamps', $filename);
 
             $stamp = CertificateStamp::create([
                 'name' => $cleanName,

@@ -6,9 +6,9 @@ use App\Models\LinkItem;
 use App\Models\LinkPage;
 use App\Services\AuditLogService;
 use App\Services\ErrorTrackingService;
+use App\Support\PersistentMedia;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -485,8 +485,8 @@ class LinkHubController extends Controller
                 $counter++;
             }
 
-            $clonedAvatar = $this->clonePublicFile($linkPage->avatar_path, 'uploads/link-hub/avatars', 'avatar');
-            $clonedCover = $this->clonePublicFile($linkPage->cover_path, 'uploads/link-hub/covers', 'cover');
+            $clonedAvatar = $this->clonePublicFile($linkPage->avatar_path, 'link-hub/avatars', 'avatar');
+            $clonedCover = $this->clonePublicFile($linkPage->cover_path, 'link-hub/covers', 'cover');
 
             $copy = DB::transaction(function () use ($linkPage, $candidateSlug, $clonedAvatar, $clonedCover) {
                 $copy = LinkPage::create([
@@ -1184,64 +1184,27 @@ class LinkHubController extends Controller
 
     protected function storeAvatarFile($file): string
     {
-        $dir = public_path('uploads/link-hub/avatars');
-        if (!File::isDirectory($dir)) {
-            File::makeDirectory($dir, 0755, true);
-        }
-
         $ext = strtolower($file->getClientOriginalExtension() ?: 'png');
         $filename = 'avatar_' . time() . '_' . Str::random(8) . '.' . $ext;
-        $file->move($dir, $filename);
 
-        return 'uploads/link-hub/avatars/' . $filename;
+        return PersistentMedia::storeUploadedFile($file, 'link-hub/avatars', $filename);
     }
 
     protected function storeCoverFile($file): string
     {
-        $dir = public_path('uploads/link-hub/covers');
-        if (!File::isDirectory($dir)) {
-            File::makeDirectory($dir, 0755, true);
-        }
-
         $ext = strtolower($file->getClientOriginalExtension() ?: 'jpg');
         $filename = 'cover_' . time() . '_' . Str::random(8) . '.' . $ext;
-        $file->move($dir, $filename);
 
-        return 'uploads/link-hub/covers/' . $filename;
+        return PersistentMedia::storeUploadedFile($file, 'link-hub/covers', $filename);
     }
 
     protected function clonePublicFile(?string $relativePath, string $subDir, string $prefix): ?string
     {
-        if (empty($relativePath)) {
-            return null;
-        }
-
-        $srcAbs = public_path($relativePath);
-        if (!File::exists($srcAbs)) {
-            return null;
-        }
-
-        $destDir = public_path($subDir);
-        if (!File::isDirectory($destDir)) {
-            File::makeDirectory($destDir, 0755, true);
-        }
-
-        $ext = strtolower(pathinfo($srcAbs, PATHINFO_EXTENSION) ?: 'png');
-        $filename = $prefix . '_' . time() . '_' . Str::random(8) . '.' . $ext;
-        File::copy($srcAbs, $destDir . DIRECTORY_SEPARATOR . $filename);
-
-        return $subDir . '/' . $filename;
+        return PersistentMedia::cloneFile($relativePath, $subDir, $prefix);
     }
 
     protected function deletePublicFile(?string $relativePath): void
     {
-        if (empty($relativePath)) {
-            return;
-        }
-
-        $abs = public_path($relativePath);
-        if (File::exists($abs)) {
-            File::delete($abs);
-        }
+        PersistentMedia::delete($relativePath);
     }
 }

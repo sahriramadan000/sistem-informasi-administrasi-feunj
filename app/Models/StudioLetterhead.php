@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\File;
+use App\Support\PersistentMedia;
 
 /**
  * Model StudioLetterhead untuk master gambar Kop Surat pada Studio Surat (SIPERMAWA)
@@ -53,7 +53,7 @@ class StudioLetterhead extends Model
             return null;
         }
 
-        if (!File::exists(public_path($letterhead->file_path))) {
+        if (!PersistentMedia::exists($letterhead->file_path)) {
             return null;
         }
 
@@ -67,8 +67,8 @@ class StudioLetterhead extends Model
      */
     public function getReceiptLayoutMode(): string
     {
-        $absPath = $this->file_path ? public_path($this->file_path) : null;
-        if (!$absPath || !File::exists($absPath)) {
+        $absPath = PersistentMedia::resolveAbsolutePath($this->file_path);
+        if (!$absPath) {
             return 'header';
         }
 
@@ -104,6 +104,6 @@ class StudioLetterhead extends Model
      */
     public function getFileUrlAttribute(): string
     {
-        return asset($this->file_path);
+        return PersistentMedia::publicUrl($this->file_path) ?? '';
     }
 }

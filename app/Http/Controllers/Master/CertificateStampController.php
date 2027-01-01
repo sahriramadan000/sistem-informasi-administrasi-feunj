@@ -6,8 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\CertificateStamp;
 use App\Services\AuditLogService;
 use App\Services\ErrorTrackingService;
+use App\Support\PersistentMedia;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 
 /**
@@ -131,11 +131,9 @@ class CertificateStampController extends Controller
             ];
 
             if ($request->hasFile('stamp_file')) {
-                $oldPath = public_path($certificateStamp->file_path);
+                $oldPath = $certificateStamp->file_path;
                 $data['file_path'] = $this->storeStampFile($request->file('stamp_file'), $validated['name']);
-                if ($certificateStamp->file_path && File::exists($oldPath)) {
-                    File::delete($oldPath);
-                }
+                PersistentMedia::delete($oldPath);
             }
 
             $certificateStamp->update($data);
@@ -161,13 +159,11 @@ class CertificateStampController extends Controller
     {
         try {
             $name = $certificateStamp->name;
-            $filePath = $certificateStamp->file_path ? public_path($certificateStamp->file_path) : null;
+            $filePath = $certificateStamp->file_path;
 
             $certificateStamp->delete();
 
-            if ($filePath && File::exists($filePath)) {
-                File::delete($filePath);
-            }
+            PersistentMedia::delete($filePath);
 
             AuditLogService::log('delete', 'CertificateStamp', $certificateStamp->id, [
                 'name' => $name,
@@ -184,17 +180,11 @@ class CertificateStampController extends Controller
 
     protected function storeStampFile($file, string $name): string
     {
-        $dir = public_path('uploads/certificates/stamps');
-        if (!File::isDirectory($dir)) {
-            File::makeDirectory($dir, 0755, true);
-        }
-
         $guessedExt = strtolower((string) ($file->guessExtension() ?: 'png'));
         $ext = in_array($guessedExt, ['png', 'webp', 'jpg', 'jpeg'], true) ? $guessedExt : 'png';
         $slug = Str::slug($name) ?: 'stempel';
         $filename = "stamp_{$slug}_" . time() . '_' . Str::random(6) . ".{$ext}";
-        $file->move($dir, $filename);
 
-        return "uploads/certificates/stamps/{$filename}";
+        return PersistentMedia::storeUploadedFile($file, 'certificates/stamps', $filename);
     }
 }

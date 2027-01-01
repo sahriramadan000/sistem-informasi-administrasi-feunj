@@ -2,6 +2,9 @@
 /node_modules
 /public/hot
 /public/storage
+/public/uploads/*
+!/public/uploads/.htaccess
+/storage/app/persistent/*
 /storage/*.key
 /vendor
 .env

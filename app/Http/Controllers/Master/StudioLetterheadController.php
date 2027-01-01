@@ -6,9 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\StudioLetterhead;
 use App\Services\AuditLogService;
 use App\Services\ErrorTrackingService;
+use App\Support\PersistentMedia;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 
 /**
@@ -153,7 +153,7 @@ class StudioLetterheadController extends Controller
             $newPath = null;
 
             if ($request->hasFile('letterhead_file')) {
-                $oldPath = $studioLetterhead->file_path ? public_path($studioLetterhead->file_path) : null;
+                $oldPath = $studioLetterhead->file_path;
                 $newPath = $this->storeLetterheadFile($request->file('letterhead_file'), $validated['name']);
             }
 
@@ -175,8 +175,8 @@ class StudioLetterheadController extends Controller
                 }
             });
 
-            if ($oldPath && $newPath && File::exists($oldPath)) {
-                File::delete($oldPath);
+            if ($oldPath && $newPath) {
+                PersistentMedia::delete($oldPath);
             }
 
             $studioLetterhead->refresh();
@@ -237,13 +237,11 @@ class StudioLetterheadController extends Controller
         try {
             $id = $studioLetterhead->id;
             $name = $studioLetterhead->name;
-            $filePath = $studioLetterhead->file_path ? public_path($studioLetterhead->file_path) : null;
+            $filePath = $studioLetterhead->file_path;
 
             $studioLetterhead->delete();
 
-            if ($filePath && File::exists($filePath)) {
-                File::delete($filePath);
-            }
+            PersistentMedia::delete($filePath);
 
             AuditLogService::log('delete', 'StudioLetterhead', $id, [
                 'name' => $name,
@@ -261,17 +259,11 @@ class StudioLetterheadController extends Controller
 
     protected function storeLetterheadFile($file, string $name): string
     {
-        $dir = public_path('uploads/studio/letterheads');
-        if (!File::isDirectory($dir)) {
-            File::makeDirectory($dir, 0755, true);
-        }
-
         $guessedExt = strtolower((string) ($file->guessExtension() ?: $file->extension() ?: 'png'));
         $ext = in_array($guessedExt, ['png', 'webp', 'jpg', 'jpeg'], true) ? $guessedExt : 'png';
         $slug = Str::slug($name) ?: 'kop';
         $filename = "kop_{$slug}_" . time() . '_' . Str::random(6) . ".{$ext}";
-        $file->move($dir, $filename);
 
-        return "uploads/studio/letterheads/{$filename}";
+        return PersistentMedia::storeUploadedFile($file, 'studio/letterheads', $filename);
     }
 }

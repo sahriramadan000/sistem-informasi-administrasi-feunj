@@ -10,6 +10,7 @@ use App\Models\Signatory;
 use App\Models\StudioLetterhead;
 use App\Services\AuditLogService;
 use App\Services\ErrorTrackingService;
+use App\Support\PersistentMedia;
 use App\Services\GoogleDriveService;
 use App\Services\SecureSignatureService;
 use Illuminate\Http\Request;
@@ -149,15 +150,9 @@ class CertificateStudioController extends Controller
                 }
 
                 $kopName = trim((string) ($validated['name'] ?? '')) ?: 'Kop Surat FEB UNJ';
-                $dir = public_path('uploads/studio/letterheads');
-                if (!File::isDirectory($dir)) {
-                    File::makeDirectory($dir, 0755, true);
-                }
-
                 $slug = Str::slug($kopName) ?: 'kop';
                 $filename = "kop_{$slug}_" . time() . '_' . Str::random(6) . ".{$ext}";
-                $file->move($dir, $filename);
-                $relativePath = "uploads/studio/letterheads/{$filename}";
+                $relativePath = PersistentMedia::storeUploadedFile($file, 'studio/letterheads', $filename);
 
                 $letterhead = StudioLetterhead::create([
                     'name' => $kopName,
@@ -215,12 +210,7 @@ class CertificateStudioController extends Controller
                         'signature_path' => $relativePath,
                     ]);
                 } else {
-                    $dir = public_path('uploads/certificates/signatures');
-                    if (!File::isDirectory($dir)) {
-                        File::makeDirectory($dir, 0755, true);
-                    }
-                    $file->move($dir, $filename);
-                    $relativePath = "uploads/certificates/signatures/{$filename}";
+                    $relativePath = PersistentMedia::storeUploadedFile($file, 'certificates/signatures', $filename);
 
                     AuditLogService::log('create', 'CertificateAsset', null, [
                         'action' => 'certificate_studio_temp_signature_uploaded',
@@ -237,7 +227,7 @@ class CertificateStudioController extends Controller
                         'type' => 'signature',
                         'signatory_id' => $signatory?->id,
                         'name' => $signatory?->name ?? ($validated['name'] ?: 'Tanda Tangan'),
-                        'url' => $signatory ? route('studio.signature-preview', $signatory) : asset($relativePath),
+                        'url' => $signatory ? route('studio.signature-preview', $signatory) : PersistentMedia::publicUrl($relativePath),
                         'default_opacity' => 100,
                     ],
                 ]);
@@ -245,15 +235,9 @@ class CertificateStudioController extends Controller
 
             // Upload Stamp
             $stampName = trim((string) ($validated['name'] ?? '')) ?: 'Stempel Baru';
-            $dir = public_path('uploads/certificates/stamps');
-            if (!File::isDirectory($dir)) {
-                File::makeDirectory($dir, 0755, true);
-            }
-
             $slug = Str::slug($stampName) ?: 'stempel';
             $filename = "stamp_{$slug}_" . time() . '_' . Str::random(6) . ".{$ext}";
-            $file->move($dir, $filename);
-            $relativePath = "uploads/certificates/stamps/{$filename}";
+            $relativePath = PersistentMedia::storeUploadedFile($file, 'certificates/stamps', $filename);
 
             $stamp = CertificateStamp::create([
                 'name' => $stampName,

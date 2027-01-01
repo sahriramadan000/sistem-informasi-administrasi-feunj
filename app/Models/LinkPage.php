@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use App\Support\PersistentMedia;
 
 /**
  * Model LinkPage untuk halaman microsite / bio link FEB UNJ
@@ -84,7 +85,7 @@ class LinkPage extends Model
     public function getAvatarUrlAttribute(): string
     {
         if (!empty($this->avatar_path)) {
-            return asset($this->avatar_path);
+            return PersistentMedia::publicUrl($this->avatar_path) ?? asset('logo-unj.png');
         }
 
         return asset('logo-unj.png');
@@ -93,7 +94,7 @@ class LinkPage extends Model
     public function getCoverUrlAttribute(): ?string
     {
         if (!empty($this->cover_path)) {
-            return asset($this->cover_path);
+            return PersistentMedia::publicUrl($this->cover_path);
         }
 
         return null;
