@@ -146,15 +146,18 @@
             margin: 10px 0 12px;
         }
         .title-box h1 {
+            display: inline-block;
             font-size: 12.5pt;
+            line-height: 1.25;
             margin: 0;
+            padding-bottom: 2px;
+            border-bottom: 1.2px solid #111827;
             text-transform: uppercase;
-            text-decoration: underline;
             letter-spacing: 0.01em;
         }
         .receipt-code {
-            display: inline-block;
-            margin-top: 6px;
+            display: table;
+            margin: 7px auto 0;
             padding: 3px 12px;
             border: 1px solid #111827;
             font-family: monospace;
