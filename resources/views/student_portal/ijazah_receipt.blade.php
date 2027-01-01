@@ -79,7 +79,7 @@
             position: relative;
         }
         .sheet.sheet-full-page {
-            padding: 44mm 16mm 38mm 16mm;
+            padding: 54mm 16mm 38mm 16mm;
         }
         .sheet-bg {
             position: absolute;
@@ -143,7 +143,7 @@
 
         .title-box {
             text-align: center;
-            margin: 10px 0 12px;
+            margin: 18px 0 14px;
         }
         .title-box h1 {
             font-size: 12.5pt;
