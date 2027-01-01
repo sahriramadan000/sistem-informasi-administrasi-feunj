@@ -67,7 +67,7 @@
             position: relative;
         }
         .sheet.sheet-full-page {
-            padding: 44mm 16mm 18mm 16mm;
+            padding: 44mm 16mm 38mm 16mm;
             background-size: 210mm 296.5mm;
             background-repeat: no-repeat;
             background-position: top center;
@@ -313,7 +313,7 @@
                     <div class="sig-col">
                         <div>Mengetahui,<br>Petugas Layanan Akademik FEB UNJ</div>
                         <div class="sig-space"></div>
-                        <div><strong>{{ $student->ijazahFinalizer?->name ?? '(.........................................)' }}</strong></div>
+                        <div><strong>(.............................................)</strong></div>
                     </div>
                     <div class="sig-col">
                         <div>Jakarta, .................................<br>Yang Menerima Ijazah &amp; Transkrip,</div>
